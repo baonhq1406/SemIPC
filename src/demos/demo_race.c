@@ -87,6 +87,7 @@ static int run_phase(bool use_sem, ipc_backend_t backend, int nprocs, long iters
         return -1;
     }
 
+    int spawned = 0;
     for (int p = 0; p < nprocs; p++) {
         pid_t pid = fork();
         if (pid < 0) {
@@ -124,18 +125,29 @@ static int run_phase(bool use_sem, ipc_backend_t backend, int nprocs, long iters
             ipc_shm_close(&shm_obj);
             _exit(0);
         }
-        pids[p] = pid;
+        pids[spawned++] = pid;
     }
 
-    while (atomic_load(&shm->ready_count) < nprocs) {
+    if (spawned < nprocs) {
+        atomic_store(&shm->go_flag, 1);
+        for (int p = 0; p < spawned; p++) {
+            waitpid(pids[p], NULL, 0);
+        }
+        free(pids);
+        if (sem) ipc_sem_destroy(sem);
+        ipc_shm_destroy(&shm_obj);
+        return -1;
+    }
+
+    while (atomic_load(&shm->ready_count) < spawned) {
         ipc_sleep_us(200);
     }
 
     uint64_t t0 = ipc_now_ns();
     atomic_store(&shm->go_flag, 1);
 
-    for (int p = 0; p < nprocs; p++) {
-        if (pids[p] > 0) waitpid(pids[p], NULL, 0);
+    for (int p = 0; p < spawned; p++) {
+        waitpid(pids[p], NULL, 0);
     }
     uint64_t t1 = ipc_now_ns();
 
@@ -175,7 +187,9 @@ int main(int argc, char **argv) {
                 return 1;
             }
         } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
-            printf("Usage: %s [--procs N] [--iters K] [--backend all|sysv|posix-named|posix-unnamed]\n", argv[0]);
+            printf("Usage: %s [--procs N] [--iters K]\n"
+                   "          [--backend all|sysv|posix-named|posix-unnamed]\n",
+                   argv[0]);
             return 0;
         }
     }
@@ -208,7 +222,8 @@ int main(int argc, char **argv) {
 
     printf("\n%-44s | %9s | %9s | %5s | %9s | %s\n",
            "Mode / Semaphore Backend", "Actual", "Lost Upd.", "MaxCS", "Time (ms)", "Status");
-    printf("---------------------------------------------+-----------+-----------+-------+-----------+---------\n");
+    printf("---------------------------------------------+"
+           "-----------+-----------+-------+-----------+---------\n");
 
     int failures = 0;
     for (int i = 0; i < count; i++) {

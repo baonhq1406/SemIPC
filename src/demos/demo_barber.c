@@ -139,7 +139,8 @@ int main(int argc, char **argv) {
                 return 1;
             }
         } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
-            printf("Usage: %s [--chairs K] [--customers N] [--backend sysv|posix-named|posix-unnamed] [--fast]\n",
+            printf("Usage: %s [--chairs K] [--customers N]\n"
+                   "          [--backend sysv|posix-named|posix-unnamed] [--fast]\n",
                    argv[0]);
             return 0;
         }

@@ -28,6 +28,23 @@ typedef struct {
     const char *outcome;
 } crash_row_t;
 
+static void child_signal_ready_and_hold(int pfd[2]) {
+    close(pfd[0]);
+    char ok = '1';
+    ssize_t n = write(pfd[1], &ok, 1);
+    (void)n;
+    close(pfd[1]);
+    for (;;) pause(); /* Hold lock until terminated by SIGKILL */
+}
+
+static void parent_wait_ready(int pfd[2]) {
+    close(pfd[1]);
+    char ready = 0;
+    ssize_t n = read(pfd[0], &ready, 1);
+    (void)n;
+    close(pfd[0]);
+}
+
 static int test_posix_crash(uint64_t timeout_ms, crash_row_t *row) {
     char name[64];
     snprintf(name, sizeof(name), "crash_posix_%d", (int)getpid());
@@ -49,21 +66,12 @@ static int test_posix_crash(uint64_t timeout_ms, crash_row_t *row) {
         return -1;
     }
     if (victim == 0) {
-        close(pfd[0]);
         posix_named_sem_t csem;
         if (posix_named_sem_open(&csem, name) != 0) _exit(2);
         posix_named_sem_wait(&csem); /* Acquire lock: 1 -> 0 */
-        char ok = '1';
-        ssize_t n = write(pfd[1], &ok, 1);
-        (void)n;
-        close(pfd[1]);
-        for (;;) pause(); /* Hold lock until killed by SIGKILL */
+        child_signal_ready_and_hold(pfd);
     }
-    close(pfd[1]);
-    char ready = 0;
-    ssize_t n = read(pfd[0], &ready, 1);
-    (void)n;
-    close(pfd[0]);
+    parent_wait_ready(pfd);
 
     int val_before = -1, val_after = -1;
     posix_named_sem_getvalue(&sem, &val_before);
@@ -111,19 +119,10 @@ static int test_sysv_crash(bool use_undo, uint64_t timeout_ms, crash_row_t *row)
         return -1;
     }
     if (victim == 0) {
-        close(pfd[0]);
         if (sysv_sem_wait(sem.semid, 0, use_undo) != 0) _exit(2);
-        char ok = '1';
-        ssize_t n = write(pfd[1], &ok, 1);
-        (void)n;
-        close(pfd[1]);
-        for (;;) pause();
+        child_signal_ready_and_hold(pfd);
     }
-    close(pfd[1]);
-    char ready = 0;
-    ssize_t n = read(pfd[0], &ready, 1);
-    (void)n;
-    close(pfd[0]);
+    parent_wait_ready(pfd);
 
     int val_before = sysv_sem_getval(sem.semid, 0);
     const char *tag = use_undo ? "Case 3: SysV + SEM_UNDO" : "Case 2: SysV (no undo) ";
@@ -195,8 +194,8 @@ int main(int argc, char **argv) {
 
     printf("\nKey Takeaway:\n");
     printf("  * POSIX semaphores have no kernel undo table; SIGKILL leaves semval=0 forever.\n");
-    printf("  * System V SEM_UNDO tracks per-process semadj in the kernel (semexit() on NetBSD /\n");
-    printf("    exit_sem() on Linux) and automatically reverts pending operations on crash.\n");
+    printf("  * System V SEM_UNDO tracks per-process semadj in the kernel (semexit())\n");
+    printf("    and automatically reverts pending operations when a process crashes.\n");
     printf("  * Verification: %s\n\n", ok ? "PASS" : "FAIL");
     return ok ? 0 : 1;
 }

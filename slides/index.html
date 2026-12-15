@@ -179,7 +179,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
 .code-sheet.ok .code-bar     { background: var(--ok-bg); color: var(--ok); }
 .code-sheet.danger .code-bar { background: var(--danger-bg); color: var(--danger); }
 .code-pre {
-    padding: 16px 20px; font-family: var(--font-mono); font-size: 15px; line-height: 1.62;
+    padding: 16px 20px; font-family: var(--font-mono); font-size: 14.5px; line-height: 1.60;
     color: var(--ink); white-space: pre;
 }
 .kw  { color: var(--vku-navy); font-weight: 700; }
@@ -188,17 +188,17 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
 .okc { color: var(--ok); font-weight: 700; }
 .erc { color: var(--danger); font-weight: 700; }
 
-.acad-table { width: 100%; border-collapse: collapse; border-top: 2.5px solid var(--vku-navy); border-bottom: 2px solid var(--vku-navy); font-size: 17px; }
+.acad-table { width: 100%; border-collapse: collapse; border-top: 2.5px solid var(--vku-navy); border-bottom: 2px solid var(--vku-navy); font-size: 16.5px; }
 .acad-table th {
-    text-align: left; padding: 14px 16px; background: var(--vku-tint); color: var(--vku-navy-dk);
-    font-size: 13.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    text-align: left; padding: 13px 15px; background: var(--vku-tint); color: var(--vku-navy-dk);
+    font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
     border-bottom: 1.5px solid var(--line);
 }
-.acad-table td { padding: 17px 16px; border-bottom: 1px solid var(--line-light); color: var(--ink-2); font-weight: 500; }
+.acad-table td { padding: 15px; border-bottom: 1px solid var(--line-light); color: var(--ink-2); font-weight: 500; }
 .acad-table tr:last-child td { border-bottom: none; }
 .acad-table tr.row-focus td { background: #F4F7FC; color: var(--ink); font-weight: 600; }
 
-.note-bar { padding: 14px 20px; background: var(--vku-tint); border-left: 4px solid var(--vku-navy); font-size: 16px; color: var(--ink-2); line-height: 1.48; }
+.note-bar { padding: 14px 20px; background: var(--vku-tint); border-left: 4px solid var(--vku-navy); font-size: 15.5px; color: var(--ink-2); line-height: 1.48; }
 .note-bar.ok     { background: var(--ok-bg); border-left-color: var(--ok); }
 .note-bar.danger { background: var(--danger-bg); border-left-color: var(--danger); }
 
@@ -338,7 +338,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
           <div class="cover-kicker">Implement and Demo for Semaphores in IPC</div>
           <h1 class="cover-h1" data-editable>Semaphores<br/><span>trong Giao tiếp Liên tiến trình (NetBSD)</span></h1>
           <p class="cover-desc" data-editable>
-            Hiện thực, minh họa các bài toán đồng bộ kinh điển và đo đánh giá thực nghiệm 3 cơ chế Semaphore chuẩn UNIX trên nhân NetBSD 11.0 (System V, POSIX Named, POSIX Unnamed).
+            Hiện thực, minh họa các bài toán đồng bộ kinh điển và đánh giá thực nghiệm 3 cơ chế Semaphore chuẩn UNIX trên nhân NetBSD 11.0 (System V, POSIX Named, POSIX Unnamed).
           </p>
 
           <div class="cover-metrics">
@@ -378,7 +378,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
       </div>
     </div>
   </div>
-  <aside class="slide-notes">Mở đầu: Chào Quý Thầy/Cô. Trình bày đề tài #20 Implement and Demo for Semaphores in IPC — tập trung 100% vào 3 chuẩn Semaphore trên NetBSD 11.0 (System V, POSIX Named, POSIX Unnamed), 6 bài demo kinh điển, đo hiệu năng và 10/10 bài kiểm thử.</aside>
+  <aside class="slide-notes">Mở đầu: Chào Quý Thầy/Cô. Trình bày đề tài #20 Implement and Demo for Semaphores in IPC trên NetBSD 11.0 bằng thuần C11.</aside>
 </section>
 
 <section class="slide" data-title="Mục tiêu Đề tài & Kiến trúc 3 Tầng Thuần C11">
@@ -403,7 +403,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
       <div class="mono" style="font-size:13px;font-weight:700;color:var(--vku-navy);">MỤC TIÊU 01 · HIỆN THỰC LÕI</div>
       <div style="font-size:22px;font-weight:800;color:var(--ink);margin-top:6px;">Thống nhất 3 chuẩn Semaphore IPC</div>
       <p style="font-size:16px;color:var(--muted);margin-top:6px;line-height:1.5;">
-        Xây dựng thư viện <code class="mono">libsemipc.a</code> bọc trọn System V, POSIX Named và POSIX Unnamed sau cùng một giao diện <code class="mono">ipc_sem_t</code>.
+        Xây dựng thư viện <code class="mono">libsemipc.a</code> bọc trọn System V, POSIX Named và POSIX Unnamed sau cùng một API <code class="mono">ipc_sem_t</code>.
       </p>
     </div>
 
@@ -411,7 +411,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
       <div class="mono" style="font-size:13px;font-weight:700;color:var(--warn);">MỤC TIÊU 02 · DEMO BÀI TOÁN KINH ĐIỂN</div>
       <div style="font-size:22px;font-weight:800;color:var(--ink);margin-top:6px;">6 Chương trình Minh họa Trọng tâm</div>
       <p style="font-size:16px;color:var(--muted);margin-top:6px;line-height:1.5;">
-        Race Condition, Producer–Consumer, Readers–Writers (Fair vs. Reader-Pref), Dining Philosophers &amp; Wait-For-Zero, Sleeping Barber và <code class="mono">SIGKILL SEM_UNDO</code>.
+        Race Condition, <code class="mono">SIGKILL SEM_UNDO</code>, Producer–Consumer, Sleeping Barber, Readers–Writers và Dining Philosophers + Wait-For-Zero.
       </p>
     </div>
 
@@ -426,10 +426,9 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
 
   <div class="reveal d3 col-divider">
     <svg viewBox="0 0 860 540" width="100%" height="535" fill="none">
-      <!-- L3 -->
       <rect x="4" y="10" width="852" height="148" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
       <rect x="4" y="10" width="6" height="148" fill="#157347"/>
-      <text x="28" y="40" fill="#157347" font-family="JetBrains Mono" font-size="13.5" font-weight="800">TẦNG 3 · BENCHMARK &amp; KIỂM THỬ TỰ ĐỘNG (NETBSD 11.0 / LINUX)</text>
+      <text x="28" y="40" fill="#157347" font-family="JetBrains Mono" font-size="13.5" font-weight="800">TẦNG 3 · BENCHMARK &amp; KIỂM THỬ TỰ ĐỘNG (NETBSD 11.0)</text>
       <rect x="28" y="60" width="390" height="74" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
       <text x="223" y="92" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="800">demo_bench + plot_benchmarks.py</text>
       <text x="223" y="118" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12.5">Fast-Path · Ping-Pong · 2→12 Procs · getrusage</text>
@@ -439,26 +438,24 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
 
       <path d="M430 158 V196" stroke="#64748B" stroke-width="2.2" class="anim-flow"/>
 
-      <!-- L2 -->
       <rect x="4" y="196" width="852" height="150" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
       <rect x="4" y="196" width="6" height="150" fill="#F2911B"/>
       <text x="28" y="226" fill="#B45309" font-family="JetBrains Mono" font-size="13.5" font-weight="800">TẦNG 2 · 6 BÀI DEMO ĐỒNG BỘ KINH ĐIỂN (src/demos/)</text>
       <rect x="28"  y="246" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
       <text x="156" y="270" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">1. demo_race</text>
-      <rect x="302" y="246" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-      <text x="430" y="270" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">2. demo_prodcons</text>
+      <rect x="302" y="246" width="256" height="38" rx="3" fill="#FDF4F4" stroke="#C51F2A"/>
+      <text x="430" y="270" text-anchor="middle" fill="#C51F2A" font-family="JetBrains Mono" font-size="14" font-weight="700">2. demo_crash_undo</text>
       <rect x="576" y="246" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-      <text x="704" y="270" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">3. demo_rw</text>
-      <rect x="28"  y="294" width="256" height="38" rx="3" fill="#FFF9F0" stroke="#F2911B"/>
-      <text x="156" y="318" text-anchor="middle" fill="#9A3412" font-family="JetBrains Mono" font-size="14" font-weight="700">4. demo_sysv_atomic</text>
+      <text x="704" y="270" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">3. demo_prodcons</text>
+      <rect x="28"  y="294" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="156" y="318" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">4. demo_barber</text>
       <rect x="302" y="294" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-      <text x="430" y="318" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">5. demo_barber</text>
-      <rect x="576" y="294" width="256" height="38" rx="3" fill="#FDF4F4" stroke="#C51F2A"/>
-      <text x="704" y="318" text-anchor="middle" fill="#C51F2A" font-family="JetBrains Mono" font-size="14" font-weight="700">6. demo_crash_undo</text>
+      <text x="430" y="318" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">5. demo_rw</text>
+      <rect x="576" y="294" width="256" height="38" rx="3" fill="#FFF9F0" stroke="#F2911B"/>
+      <text x="704" y="318" text-anchor="middle" fill="#9A3412" font-family="JetBrains Mono" font-size="14" font-weight="700">6. demo_sysv_atomic</text>
 
       <path d="M430 346 V384" stroke="#1E3A7B" stroke-width="2.4" class="anim-flow"/>
 
-      <!-- L1 -->
       <rect x="4" y="384" width="852" height="148" rx="4" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.8"/>
       <rect x="4" y="384" width="6" height="148" fill="#C51F2A"/>
       <text x="28" y="414" fill="#132654" font-family="JetBrains Mono" font-size="13.5" font-weight="800">TẦNG 1 · LÕI THƯ VIỆN SEMAPHORE (build/libsemipc.a — ipc_sem.c + common.c)</text>
@@ -480,7 +477,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Giới thiệu 3 mục tiêu đúng chuẩn APUE/NetBSD và cấu trúc dự án gọn gàng chỉ 3 tầng rõ ràng: libsemipc.a → 6 bài demo kinh điển → Benchmark & 10 tests.</aside>
+  <aside class="slide-notes">Giới thiệu 3 mục tiêu đúng chuẩn APUE/NetBSD và cấu trúc dự án gọn gàng chỉ 3 tầng rõ ràng.</aside>
 </section>
 <section class="slide" data-title="Đặt vấn đề: Mất 83.3% Dữ liệu trên Shared Memory Khi Thiếu Semaphore">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
@@ -578,7 +575,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
     </div>
 
     <div class="note-bar danger">
-      <strong>Vì sao mất dữ liệu?</strong> Phép tăng <code class="mono">counter++</code> thực chất gồm 3 bước (LOAD → ADD → STORE). Khi hệ điều hành chuyển lịch trình giữa chừng, nhiều tiến trình đọc cùng giá trị cũ rồi ghi đè lẫn nhau.
+      <strong>Vì sao mất dữ liệu?</strong> Phép tăng <code class="mono">counter++</code> gồm 3 bước (LOAD → ADD → STORE). Khi hệ điều hành chuyển lịch trình giữa chừng, nhiều tiến trình đọc cùng giá trị cũ rồi ghi đè nhau.
     </div>
 
     <div class="note-bar ok">
@@ -592,9 +589,9 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Bấm nút Không khóa / Có Semaphore trực tiếp để giải thích cơ chế Race Condition, rồi đối chiếu bảng output thực đo ngay trên NetBSD 11.0.</aside>
+  <aside class="slide-notes">Bấm nút Không khóa / Có Semaphore để minh họa lỗi Race Condition rồi đối chiếu bảng output thật trên NetBSD 11.0 (make demo-race).</aside>
 </section>
-<section class="slide" data-title="So sánh 3 Cơ chế Semaphore Chuẩn trên NetBSD 11.0">
+<section class="slide" data-title="API Thống nhất ipc_sem_t & So sánh 3 Chuẩn Semaphore trên NetBSD">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
   <div class="slide-frame">
     <header class="vku-header reveal d1">
@@ -602,24 +599,24 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
         <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
         <div class="vku-header-sep"></div>
         <div class="vku-title-block">
-          <h2 class="slide-h2" data-editable>So sánh 3 Cơ chế Semaphore Chuẩn trên NetBSD 11.0</h2>
-          <div class="slide-sub" data-editable>Chuyển đổi linh hoạt giữa System V, POSIX Named và POSIX Unnamed qua tham số --backend.</div>
+          <h2 class="slide-h2" data-editable>API Thống nhất ipc_sem_t & So sánh 3 Chuẩn Semaphore trên NetBSD</h2>
+          <div class="slide-sub" data-editable>Gom System V, POSIX Named và POSIX Unnamed sau 1 bộ hàm API C11 duy nhất — chuyển đổi trực tiếp qua --backend.</div>
         </div>
       </div>
       <div class="vku-section-label">Thiết kế Lõi</div>
     </header>
     <main class="vku-body">
       
-<div style="display:flex;flex-direction:column;gap:40px;">
+<div style="display:flex;flex-direction:column;gap:28px;">
   <div class="reveal d2">
     <table class="acad-table">
       <thead>
         <tr>
           <th>Cơ chế Backend</th>
           <th>API Chuẩn (NetBSD)</th>
-          <th>Tốc độ Fast-Path</th>
-          <th>Kernel CPU (30k ops)</th>
-          <th>Thao tác gộp (<code class="mono">nsops&gt;1</code>)</th>
+          <th>Fast-Path (ns/op)</th>
+          <th>Kernel CPU</th>
+          <th>Thao tác gộp &amp; Wait-0</th>
           <th>Cứu hộ SIGKILL</th>
           <th>Phạm vi chia sẻ IPC</th>
         </tr>
@@ -630,7 +627,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
           <td class="mono">semget / semop / semctl</td>
           <td class="mono">468.7 ns (2.13 M/s)</td>
           <td class="mono" style="color:var(--danger);font-weight:700;">14.1 ms</td>
-          <td style="color:var(--ok);font-weight:700;">Có + Wait-For-Zero</td>
+          <td style="color:var(--ok);font-weight:700;">Có (<code class="mono">nsops&gt;1</code>, <code class="mono">op=0</code>)</td>
           <td class="mono" style="color:var(--ok);font-weight:700;">SEM_UNDO</td>
           <td class="mono">ftok() / key_t</td>
         </tr>
@@ -639,7 +636,7 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
           <td class="mono">sem_open / sem_wait / post</td>
           <td class="mono">170.5 ns (5.86 M/s)</td>
           <td class="mono" style="color:var(--ok);font-weight:700;">5.1 ms</td>
-          <td style="color:var(--muted);">Không (1 sem / lần)</td>
+          <td style="color:var(--muted);">Không</td>
           <td style="color:var(--muted);">Không</td>
           <td class="mono">Tên /ltht_sem_*</td>
         </tr>
@@ -648,29 +645,35 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
           <td class="mono" style="color:var(--vku-navy);font-weight:800;">sem_init(pshared=1)</td>
           <td class="mono" style="color:var(--vku-navy);font-weight:800;">164.5 ns (6.08 M/s)</td>
           <td class="mono" style="color:var(--ok);font-weight:800;">4.9 ms</td>
-          <td style="color:var(--muted);">Không (1 sem / lần)</td>
           <td style="color:var(--muted);">Không</td>
-          <td class="mono">shm_open + mmap (/var/shm)</td>
+          <td style="color:var(--muted);">Không</td>
+          <td class="mono">/var/shm + mmap</td>
         </tr>
       </tbody>
     </table>
   </div>
 
-  <div class="cols-3 reveal d3">
-    <div class="rule-top-red">
-      <div class="stat-num" style="color:var(--vku-red);">SEMMNI=10</div>
-      <div class="stat-lbl">Giới hạn nhân System V trên NetBSD</div>
-      <div class="stat-sub">Mặc định nhân NetBSD chỉ cấp tối đa 10 mảng SysV — cần <code class="mono">IPC_RMID</code> sạch.</div>
+  <div class="cols-2 reveal d3" style="align-items:stretch;">
+    <div class="code-sheet">
+      <div class="code-bar"><span>include/ipc_sem.h</span><span>Bộ hàm API C11 dùng chung</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="kw">typedef struct</span> {
+    ipc_backend_t backend;
+    <span class="kw">union</span> { sysv_sem_t sysv; posix_named_sem_t pnamed;
+            posix_unnamed_sem_t punnamed; } impl;
+} ipc_sem_t;
+
+ipc_sem_t *ipc_sem_create(backend, name, init_val);
+<span class="kw">int</span> ipc_sem_wait(s);  <span class="kw">int</span> ipc_sem_post(s);  <span class="kw">void</span> ipc_sem_destroy(s);</pre>
     </div>
-    <div class="rule-top-ok">
-      <div class="stat-num" style="color:var(--ok);">2.85×</div>
-      <div class="stat-lbl">POSIX nhanh hơn System V trên NetBSD</div>
-      <div class="stat-sub">Nhân NetBSD <code class="mono">_ksem</code> nhẹ hơn nhiều so với kiểm tra mảng <code class="mono">semop()</code>.</div>
-    </div>
-    <div class="rule-top-navy">
-      <div class="stat-num">100%</div>
-      <div class="stat-lbl">Dùng chung 1 API <code class="mono">ipc_sem_t</code></div>
-      <div class="stat-sub">Mọi demo chạy đồng nhất qua <code class="mono">ipc_sem_wait/post/timedwait</code>.</div>
+
+    <div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+      <div class="note-bar">
+        <strong>Môi trường NetBSD 11.0 (<code class="mono">common.c</code> &amp; <code class="mono">Makefile</code>):</strong><br/>
+        Biên dịch trực tiếp bằng <code class="mono">bmake</code> &amp; <code class="mono">gcc 12.5</code> (<code class="mono">-Wpedantic -Wconversion -Werror</code>, 0 cảnh báo); quản lý bộ nhớ chia sẻ tại <code class="mono">/var/shm</code>.
+      </div>
+      <div class="spec-strip" style="grid-template-columns:1fr;">
+        <div class="spec-cell"><span class="spec-k">Vòng lặp an toàn chống tín hiệu ngắt</span><span class="spec-v">while (ipc_sem_wait(s) == -1 &amp;&amp; errno == EINTR)</span></div>
+      </div>
     </div>
   </div>
 </div>
@@ -680,9 +683,9 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Nhấn mạnh điểm quan trọng khi giảng viên hỏi: không có cơ chế nào toàn diện nhất — POSIX gọn nhẹ và nhanh hơn 2.85× trên NetBSD, còn System V có độc quyền SEM_UNDO, thao tác gộp nguyên tử và Wait-For-Zero.</aside>
+  <aside class="slide-notes">Giải thích cách bọc 3 chuẩn Semaphore sau 1 bộ API duy nhất ipc_sem_t, bảng so sánh tổng quan và cách xử lý tương thích NetBSD 11.0 (bmake, /var/shm, EINTR).</aside>
 </section>
-<section class="slide" data-title="Thiết kế Giao diện Thống nhất ipc_sem_t & Tương thích NetBSD">
+<section class="slide" data-title="An toàn Hệ thống: Cứu hộ Crash SIGKILL bằng System V SEM_UNDO">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
   <div class="slide-frame">
     <header class="vku-header reveal d1">
@@ -690,84 +693,61 @@ body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
         <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
         <div class="vku-header-sep"></div>
         <div class="vku-title-block">
-          <h2 class="slide-h2" data-editable>Thiết kế Giao diện Thống nhất ipc_sem_t & Tương thích NetBSD</h2>
-          <div class="slide-sub" data-editable>Tách biệt hoàn toàn logic bài toán khỏi cơ chế Semaphore bên dưới — biên dịch chuẩn POSIX C11 trên cả NetBSD & Linux.</div>
+          <h2 class="slide-h2" data-editable>An toàn Hệ thống: Cứu hộ Crash SIGKILL bằng System V SEM_UNDO</h2>
+          <div class="slide-sub" data-editable>Chứng minh trực tiếp điểm khác biệt sống còn giữa POSIX và System V khi tiến trình giữ khóa bị giết đột ngột (kill -9).</div>
         </div>
       </div>
-      <div class="vku-section-label">Thiết kế Lõi</div>
+      <div class="vku-section-label">An toàn Hệ thống</div>
     </header>
     <main class="vku-body">
       
-<div class="cols-2" style="align-items:stretch;">
-  <div class="reveal d2" style="display:flex;flex-direction:column;justify-content:space-between;gap:20px;">
-    <div class="code-sheet">
-      <div class="code-bar"><span>include/ipc_sem.h</span><span>3-Backend Unified Wrapper</span></div>
-      <pre class="code-pre" style="font-size:14.2px;"><span class="kw">typedef enum</span> {
-    IPC_BACKEND_SYSV          = <span class="nm">0</span>,
-    IPC_BACKEND_POSIX_NAMED   = <span class="nm">1</span>,
-    IPC_BACKEND_POSIX_UNNAMED = <span class="nm">2</span>
-} ipc_backend_t;
-
-<span class="kw">typedef struct</span> {
-    ipc_backend_t backend;
-    <span class="kw">union</span> {
-        sysv_sem_t          sysv;
-        posix_named_sem_t   pnamed;
-        posix_unnamed_sem_t punnamed;
-    } impl;
-} ipc_sem_t;
-
-<span class="cm">/* Giao diện thống nhất cho mọi bài demo */</span>
-ipc_sem_t *ipc_sem_create(backend, name, init_val);
-<span class="kw">int</span> ipc_sem_wait(s);   <span class="kw">int</span> ipc_sem_timedwait_ms(s, ms);
-<span class="kw">int</span> ipc_sem_post(s);   <span class="kw">void</span> ipc_sem_destroy(s);</pre>
-    </div>
-
-    <div class="note-bar ok">
-      <strong>Hỗ trợ Shared Memory (<code class="mono">ipc_shm_t</code>):</strong> Bọc gọn chu trình <code class="mono">shm_open → ftruncate → mmap(MAP_SHARED) → shm_unlink</code> dùng chung cho mọi bài toán.
-    </div>
-  </div>
-
-  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;justify-content:space-between;gap:20px;">
-    <div class="rule-top-navy">
-      <div style="font-size:21px;font-weight:800;color:var(--vku-navy-dk);">Xử lý Khác biệt Nhân NetBSD 11.0 vs. Linux</div>
-      <div style="font-size:15px;color:var(--muted);margin-top:4px;">4 điểm kỹ thuật cần lưu ý khi lập trình IPC trên NetBSD:</div>
-    </div>
-
-    <table class="acad-table" style="font-size:15px;">
+<div style="display:flex;flex-direction:column;gap:34px;">
+  <div class="reveal d2">
+    <table class="acad-table">
       <thead>
         <tr>
-          <th style="padding:12px 14px;">Vấn đề Portability</th>
-          <th style="padding:12px 14px;">NetBSD 11.0</th>
-          <th style="padding:12px 14px;">Linux</th>
+          <th>Cấu hình Semaphore (demo_crash_undo)</th>
+          <th>semval Trước kill -9</th>
+          <th>semval Sau kill -9</th>
+          <th>Tiến trình tiếp theo</th>
+          <th>Kết quả thực đo (NetBSD 11.0)</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td style="padding:14px;"><strong>SysV Timeout</strong></td>
-          <td class="mono" style="padding:14px;color:var(--vku-navy);">IPC_NOWAIT + nanosleep</td>
-          <td class="mono" style="padding:14px;">semtimedop()</td>
+          <td><strong style="color:var(--ink);">1. POSIX Named Semaphore</strong></td>
+          <td class="mono">0 (đang giữ)</td>
+          <td class="mono" style="color:var(--danger);font-weight:800;">0 (kẹt vĩnh viễn)</td>
+          <td class="mono">sem_timedwait()</td>
+          <td class="mono" style="color:var(--danger);font-weight:800;">DEADLOCKED (ETIMEDOUT)</td>
         </tr>
         <tr>
-          <td style="padding:14px;"><strong>POSIX SHM Path</strong></td>
-          <td class="mono" style="padding:14px;color:var(--vku-navy);">/var/shm/.shmobj_*</td>
-          <td class="mono" style="padding:14px;">/dev/shm/*</td>
+          <td><strong style="color:var(--ink);">2. System V (không SEM_UNDO)</strong></td>
+          <td class="mono">0 (đang giữ)</td>
+          <td class="mono" style="color:var(--danger);font-weight:800;">0 (kẹt vĩnh viễn)</td>
+          <td class="mono">sysv_timedwait()</td>
+          <td class="mono" style="color:var(--danger);font-weight:800;">DEADLOCKED (ETIMEDOUT)</td>
         </tr>
-        <tr>
-          <td style="padding:14px;"><strong>POSIX Sem Internals</strong></td>
-          <td class="mono" style="padding:14px;color:var(--vku-navy);">Kernel _ksem (librt)</td>
-          <td class="mono" style="padding:14px;">glibc userspace atomic</td>
-        </tr>
-        <tr>
-          <td style="padding:14px;"><strong>Build &amp; Header</strong></td>
-          <td class="mono" style="padding:14px;color:var(--vku-navy);">bmake · -D_NETBSD_SOURCE</td>
-          <td class="mono" style="padding:14px;">gmake · -D_GNU_SOURCE</td>
+        <tr class="row-focus">
+          <td><strong style="color:var(--ok);">3. System V + cờ SEM_UNDO</strong></td>
+          <td class="mono">0 (đang giữ)</td>
+          <td class="mono" style="color:var(--ok);font-weight:800;">1 (Tự hồi khóa!)</td>
+          <td class="mono" style="color:var(--ok);font-weight:800;">Chiếm ngay (0.00 ms)</td>
+          <td class="mono" style="color:var(--ok);font-weight:800;">AUTO-RECOVERED ✓</td>
         </tr>
       </tbody>
     </table>
+  </div>
 
-    <div class="spec-strip" style="grid-template-columns:1fr;">
-      <div class="spec-cell"><span class="spec-k">Vòng lặp chống ngắt tín hiệu</span><span class="spec-v">while (wait() == -1 &amp;&amp; errno == EINTR)</span></div>
+  <div class="cols-2 reveal d3" style="align-items:stretch;">
+    <div class="note-bar danger">
+      <strong>Vì sao signal handler không cứu được <code class="mono">SIGKILL</code>?</strong><br/>
+      Tín hiệu <code class="mono">SIGKILL (-9)</code> chấm dứt tiến trình ngay lập tức ở tầng nhân mà không cho phép chạy đoạn code <code class="mono">sem_post()</code> ở userspace. Do đó khóa POSIX kẹt ở <code class="mono">0</code> mãi mãi.
+    </div>
+
+    <div class="note-bar ok">
+      <strong>Cơ chế <code class="mono">SEM_UNDO</code> trong nhân NetBSD (<code class="mono">make demo-crash</code>):</strong><br/>
+      Nhân lưu bảng điều chỉnh <code class="mono">semadj</code> cho từng tiến trình. Khi tiến trình chết đột ngột, hàm nhân <code class="mono">semexit()</code> tự động cộng hoàn trả <code class="mono">+1</code> để giải phóng khóa trong <strong>0.00 ms</strong>.
     </div>
   </div>
 </div>
@@ -777,7 +757,81 @@ ipc_sem_t *ipc_sem_create(backend, name, init_val);
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Nếu thầy hỏi: NetBSD không có semtimedop() thì xử lý timeout cho System V thế nào? Trả lời: dùng semop(..., IPC_NOWAIT) lặp kèm nanosleep tăng dần đến deadline, giữ nguyên tính nguyên tử All-or-Nothing.</aside>
+  <aside class="slide-notes">Nối trực tiếp từ cột SIGKILL ở Slide 4: chạy thực nghiệm demo_crash_undo trên NetBSD 11.0 chứng minh POSIX kẹt vĩnh viễn còn System V SEM_UNDO tự hồi khóa qua hàm nhân semexit().</aside>
+</section>
+<section class="slide" data-title="Cài đặt POSIX Named & Unnamed Semaphore trên NetBSD 11.0">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Cài đặt POSIX Named & Unnamed Semaphore trên NetBSD 11.0</h2>
+          <div class="slide-sub" data-editable>Phân biệt 2 cơ chế chuẩn POSIX trong src/core/posix_sem.c — liên kết thư viện -lrt qua đối tượng nhân _ksem.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Cài đặt POSIX</div>
+    </header>
+    <main class="vku-body">
+      
+<div class="cols-2" style="align-items:stretch;">
+  <div class="reveal d2" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div class="rule-top-ok">
+      <div class="mono" style="font-size:13px;font-weight:800;color:#1B7F74;">1. POSIX NAMED SEMAPHORE</div>
+      <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">Chia sẻ theo tên toàn cục (<code class="mono">sem_open</code>)</div>
+    </div>
+
+    <div class="code-sheet ok">
+      <div class="code-bar"><span>src/core/posix_sem.c</span><span>Không cần fork()</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="cm">/* Tạo mới — xóa tên cũ nếu còn sót */</span>
+sem_unlink(<span class="nm">"/ltht_sem_demo"</span>);
+sem_t *s = sem_open(<span class="nm">"/ltht_sem_demo"</span>,
+                    O_CREAT | O_EXCL, <span class="nm">0666</span>, init_val);
+
+<span class="cm">/* Tiến trình khác mở đúng tên để dùng chung */</span>
+sem_t *c = sem_open(<span class="nm">"/ltht_sem_demo"</span>, <span class="nm">0</span>);
+
+<span class="cm">/* Đóng handle &amp; gỡ bỏ khỏi hệ thống */</span>
+sem_close(s);  sem_unlink(<span class="nm">"/ltht_sem_demo"</span>);</pre>
+    </div>
+
+    <div class="note-bar ok">
+      <strong>Ưu điểm:</strong> API đơn giản nhất, dùng được giữa các tiến trình không có quan hệ cha–con; đạt <strong>5.86 M ops/s</strong> (170.5 ns/op) trên NetBSD 11.0.
+    </div>
+  </div>
+
+  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div class="rule-top-navy">
+      <div class="mono" style="font-size:13px;font-weight:800;color:var(--vku-navy);">2. POSIX UNNAMED SEMAPHORE (PSHARED = 1)</div>
+      <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">Nhúng <code class="mono">sem_t</code> trực tiếp vào Shared Memory</div>
+    </div>
+
+    <div class="code-sheet">
+      <div class="code-bar"><span>src/core/posix_sem.c</span><span>/var/shm + mmap</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="cm">/* Bước 1: Cấp phát vùng nhớ chia sẻ trên /var/shm */</span>
+<span class="kw">int</span> fd = shm_open(name, O_CREAT|O_EXCL|O_RDWR, <span class="nm">0666</span>);
+ftruncate(fd, <span class="kw">sizeof</span>(sem_t));
+sem_t *s = mmap(NULL, <span class="kw">sizeof</span>(sem_t),
+                PROT_READ|PROT_WRITE, MAP_SHARED, fd, <span class="nm">0</span>);
+
+<span class="cm">/* Bước 2: Khởi tạo với pshared = 1 (liên tiến trình) */</span>
+sem_init(s, <span class="nm">1</span>, init_val);
+<span class="cm">/* Hủy: sem_destroy(s) → munmap() → shm_unlink() */</span></pre>
+    </div>
+
+    <div class="note-bar">
+      <strong>Lưu ý NetBSD:</strong> <code class="mono">sem_timedwait()</code> dùng mốc thời gian tuyệt đối <code class="mono">CLOCK_REALTIME</code>; gom chung trong <code class="mono">sem_timedwait_ms_impl()</code> và kiểm tra <code class="mono">NULL</code> chặt chẽ.
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Lập trình Hệ thống · Đề tài #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Trình bày trực tiếp mã nguồn tầng lõi posix_sem.c: phân biệt rõ cách tạo/mở/hủy của POSIX Named (sem_open) và POSIX Unnamed (đặt sem_t trong vùng nhớ chia sẻ shm_open + mmap với pshared=1).</aside>
 </section>
 <section class="slide" data-title="Bài toán 1: Producer–Consumer & Cơ chế Poison Pill">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
@@ -859,7 +913,7 @@ ipc_sem_t *ipc_sem_create(backend, name, init_val);
   <div class="spec-strip reveal d3" style="grid-template-columns:repeat(3,1fr);">
     <div class="spec-cell"><span class="spec-k">Toàn vẹn dữ liệu</span><span class="spec-v" style="color:var(--ok);">Sum, XOR &amp; Checksum 100%</span></div>
     <div class="spec-cell"><span class="spec-k">Thứ tự khóa chống Deadlock</span><span class="spec-v" style="color:var(--warn);">wait(empty/full) → wait(mutex)</span></div>
-    <div class="spec-cell"><span class="spec-k">Chạy trên 3 backend</span><span class="spec-v">bin/demo_prodcons</span></div>
+    <div class="spec-cell"><span class="spec-k">Lệnh chạy</span><span class="spec-v">make demo-prodcons</span></div>
   </div>
 </div>
     </main>
@@ -868,9 +922,9 @@ ipc_sem_t *ipc_sem_create(backend, name, init_val);
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Câu hỏi thầy rất hay hỏi: Nếu đảo ngược thứ tự wait(mutex) trước wait(empty) thì sao? Trả lời: Nếu buffer đầy, Producer giữ mutex rồi ngủ ở empty, Consumer muốn lấy đồ ra lại bị chặn ở mutex → Deadlock!</aside>
+  <aside class="slide-notes">Nhấn mạnh quy tắc thứ tự khóa wait(empty/full) trước wait(mutex) để tránh deadlock, và kỹ thuật Poison Pill (-1) cho Consumer thoát sạch.</aside>
 </section>
-<section class="slide" data-title="Bài toán 2: Readers–Writers & Chống Đói Writer bằng Turnstile">
+<section class="slide" data-title="Bài toán 2: Sleeping Barber Đa tiến trình (Tài nguyên Hữu hạn)">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
   <div class="slide-frame">
     <header class="vku-header reveal d1">
@@ -878,8 +932,153 @@ ipc_sem_t *ipc_sem_create(backend, name, init_val);
         <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
         <div class="vku-header-sep"></div>
         <div class="vku-title-block">
-          <h2 class="slide-h2" data-editable>Bài toán 2: Readers–Writers & Chống Đói Writer bằng Turnstile</h2>
-          <div class="slide-sub" data-editable>So sánh trực tiếp Reader-Preference (2 semaphores) với Fair Turnstile (3 semaphores) trong demo_rw.</div>
+          <h2 class="slide-h2" data-editable>Bài toán 2: Sleeping Barber Đa tiến trình (Tài nguyên Hữu hạn)</h2>
+          <div class="slide-sub" data-editable>Điều phối tiến trình Thợ cắt tóc và Khách hàng bằng 3 Semaphore (customers, barbers, mutex) và phòng chờ K ghế.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Bài toán Kinh điển</div>
+    </header>
+    <main class="vku-body">
+      
+<div style="display:flex;flex-direction:column;gap:34px;">
+  <div class="reveal d2">
+    <svg viewBox="0 0 1740 390" width="100%" height="385" fill="none">
+      <rect x="10" y="96" width="276" height="150" rx="4" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.8"/>
+      <text x="148" y="152" text-anchor="middle" fill="#1E3A7B" font-family="Be Vietnam Pro" font-size="23" font-weight="800">12 Tiến trình Khách</text>
+      <text x="148" y="186" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="15">wait(mutex)</text>
+      <text x="148" y="216" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="14">if (waiting &lt; K)</text>
+
+      <path d="M286 171 H416" stroke="#1E3A7B" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="416,163 432,171 416,179" fill="#1E3A7B"/>
+
+      <rect x="440" y="34" width="600" height="206" rx="4" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.8"/>
+      <text x="740" y="76" text-anchor="middle" fill="#132654" font-family="Be Vietnam Pro" font-size="22" font-weight="800">Phòng chờ Shared Memory (K = 3 ghế)</text>
+      <rect x="488" y="106" width="144" height="96" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="560" y="148" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14">GHẾ 0</text>
+      <text x="560" y="180" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="20" font-weight="800">Cust #04</text>
+      <rect x="668" y="106" width="144" height="96" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="740" y="148" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14">GHẾ 1</text>
+      <text x="740" y="180" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="20" font-weight="800">Cust #05</text>
+      <rect x="848" y="106" width="144" height="96" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="5 4"/>
+      <text x="920" y="148" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="14">GHẾ 2</text>
+      <text x="920" y="180" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="18">Trống</text>
+
+      <path d="M740 240 V296" stroke="#C51F2A" stroke-width="2.4" stroke-dasharray="6 4"/>
+      <rect x="440" y="302" width="600" height="62" rx="3" fill="#FDF4F4" stroke="#F2C4C7"/>
+      <text x="740" y="340" text-anchor="middle" fill="#C51F2A" font-family="Be Vietnam Pro" font-size="16.5" font-weight="800">Phòng chờ đầy (waiting == K) → post(mutex) &amp; rời đi ngay</text>
+
+      <path d="M1040 137 H1216" stroke="#157347" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="1216,129 1232,137 1216,145" fill="#157347"/>
+      <text x="1128" y="120" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14" font-weight="700">post(customers)</text>
+
+      <rect x="1240" y="54" width="488" height="186" rx="4" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="1484" y="108" text-anchor="middle" fill="#157347" font-family="Be Vietnam Pro" font-size="24" font-weight="800">Tiến trình Barber (Thợ cắt tóc)</text>
+      <text x="1484" y="148" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="15.5">Ngủ tại wait(customers) khi không có khách</text>
+      <text x="1484" y="184" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="15.5" font-weight="800">Gọi khách: post(barbers) → Cắt tóc</text>
+      <text x="1484" y="218" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="13.5">Đóng cửa sạch bằng cờ shop_closing</text>
+    </svg>
+  </div>
+
+  <div class="spec-strip reveal d3" style="grid-template-columns:repeat(3,1fr);">
+    <div class="spec-cell"><span class="spec-k">Bất biến kiểm chứng</span><span class="spec-v" style="color:var(--ok);">served + balked == total · 0 violations</span></div>
+    <div class="spec-cell"><span class="spec-k">3 Semaphores</span><span class="spec-v">customers=0 · barbers=0 · mutex=1</span></div>
+    <div class="spec-cell"><span class="spec-k">Lệnh chạy</span><span class="spec-v">make demo-barber</span></div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Lập trình Hệ thống · Đề tài #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Nêu rõ đồng bộ 2 chiều giữa Khách và Thợ cắt tóc qua customers/barbers và bảo vệ hàng đợi ghế bằng mutex.</aside>
+</section>
+<section class="slide" data-title="Cài đặt System V Semaphore & Xử lý Timeout trên NetBSD 11.0">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Cài đặt System V Semaphore & Xử lý Timeout trên NetBSD 11.0</h2>
+          <div class="slide-sub" data-editable>Quản lý tập hợp nhiều semaphore trong src/core/sysv_sem.c và khắc phục việc NetBSD không có semtimedop(2).</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Cài đặt System V</div>
+    </header>
+    <main class="vku-body">
+      
+<div class="cols-2" style="align-items:stretch;">
+  <div class="reveal d2" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div class="rule-top-red">
+      <div class="mono" style="font-size:13px;font-weight:800;color:var(--vku-red);">1. CHU TRÌNH QUẢN LÝ MẢNG SYSTEM V</div>
+      <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">Khởi tạo tập <code class="mono">nsems</code> &amp; Thu dọn <code class="mono">IPC_RMID</code></div>
+    </div>
+
+    <div class="code-sheet">
+      <div class="code-bar"><span>src/core/sysv_sem.c</span><span>ftok · semget · semctl</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="cm">/* Tạo khóa duy nhất từ đường dẫn + proj_id */</span>
+key_t key = ipc_make_ftok_key(logical_name);
+<span class="kw">int</span> semid = semget(key, nsems, IPC_CREAT|IPC_EXCL|<span class="nm">0666</span>);
+
+<span class="cm">/* Gán giá trị ban đầu cho cả mảng bằng SETALL */</span>
+<span class="kw">union</span> sysv_semun arg = { .array = init_vals };
+semctl(semid, <span class="nm">0</span>, SETALL, arg);
+
+<span class="cm">/* Bắt buộc xóa khi kết thúc (NetBSD SEMMNI=10) */</span>
+semctl(semid, <span class="nm">0</span>, IPC_RMID);</pre>
+    </div>
+
+    <div class="note-bar danger">
+      <strong>Lưu ý đặc thù NetBSD:</strong> Nhân NetBSD mặc định chỉ cho tối đa <strong>10 mảng SysV</strong> (<code class="mono">SEMMNI = 10</code>), nên mọi demo đều gọi <code class="mono">IPC_RMID</code> sạch và kiểm tra bằng <code class="mono">ipcs -s</code>.
+    </div>
+  </div>
+
+  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div class="rule-top-navy">
+      <div class="mono" style="font-size:13px;font-weight:800;color:var(--vku-navy);">2. XỬ LÝ THIẾU semtimedop(2) TRÊN NETBSD</div>
+      <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">Wrapper <code class="mono">sysv_semtimedop_portable()</code></div>
+    </div>
+
+    <div class="code-sheet ok">
+      <div class="code-bar"><span>src/core/sysv_sem.c</span><span>Giữ nguyên All-or-Nothing</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="cm">/* Gắn IPC_NOWAIT cho toàn bộ mảng ops[nops] */</span>
+<span class="kw">for</span> (size_t i = <span class="nm">0</span>; i &lt; nops; i++)
+    nowait_ops[i].sem_flg |= IPC_NOWAIT;
+
+<span class="kw">while</span> (semop(semid, nowait_ops, nops) == -<span class="nm">1</span>) {
+    <span class="kw">if</span> (errno != EAGAIN) <span class="kw">return</span> -<span class="nm">1</span>;
+    <span class="kw">if</span> (ipc_now_ns() &gt;= deadline_ns) {
+        errno = ETIMEDOUT; <span class="kw">return</span> -<span class="nm">1</span>;
+    }
+    nanosleep(&amp;backoff, NULL); <span class="cm">// 100µs → 1ms</span>
+}</pre>
+    </div>
+
+    <div class="note-bar ok">
+      <strong>Giá trị kỹ thuật trên NetBSD:</strong> Vòng lặp <code class="mono">IPC_NOWAIT</code> kết hợp <code class="mono">nanosleep</code> giúp hỗ trợ timeout (<code class="mono">ETIMEDOUT</code>) mà vẫn bảo toàn 100% tính nguyên tử cho cả mảng nhiều semaphore.
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Lập trình Hệ thống · Đề tài #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Trình bày lõi sysv_sem.c: nhấn mạnh 2 điểm hệ thống rất ăn điểm trên NetBSD là quản lý giới hạn SEMMNI=10 và thiết kế wrapper sysv_semtimedop_portable() thay cho semtimedop().</aside>
+</section>
+<section class="slide" data-title="Bài toán 3: Readers–Writers & Chống Đói Writer bằng Turnstile">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Bài toán 3: Readers–Writers & Chống Đói Writer bằng Turnstile</h2>
+          <div class="slide-sub" data-editable>So sánh trực tiếp Reader-Preference (2 semaphores) với Fair Turnstile (3 semaphores) trong demo_rw --backend sysv.</div>
         </div>
       </div>
       <div class="vku-section-label">Bài toán Kinh điển</div>
@@ -953,9 +1152,9 @@ ipc_sem_t *ipc_sem_create(backend, name, init_val);
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Giải thích vai trò của từng semaphore: mutex bảo vệ biến read_count, rw_lock đảm bảo độc quyền ghi (Reader đầu tiên khóa, Reader cuối cùng mở), và turnstile ngăn Reader đến sau chen ngang khi Writer đã tới.</aside>
+  <aside class="slide-notes">Giải thích vai trò của mutex, rw_lock và cổng xoay turnstile chống Writer Starvation, kèm checksum bảo đảm 0 Torn Reads (chạy trực tiếp với --backend sysv).</aside>
 </section>
-<section class="slide" data-title="Bài toán 3: Dining Philosophers — 1 Lệnh semop(nsops=2) phá Deadlock">
+<section class="slide" data-title="Bài toán 4: Dining Philosophers — 1 Lệnh semop(nsops=2) phá Deadlock">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
   <div class="slide-frame">
     <header class="vku-header reveal d1">
@@ -963,11 +1162,11 @@ ipc_sem_t *ipc_sem_create(backend, name, init_val);
         <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
         <div class="vku-header-sep"></div>
         <div class="vku-title-block">
-          <h2 class="slide-h2" data-editable>Bài toán 3: Dining Philosophers — 1 Lệnh semop(nsops=2) phá Deadlock</h2>
+          <h2 class="slide-h2" data-editable>Bài toán 4: Dining Philosophers — 1 Lệnh semop(nsops=2) phá Deadlock</h2>
           <div class="slide-sub" data-editable>Phá vỡ điều kiện Hold & Wait của Coffman bằng thao tác gộp nguyên tử nhiều semaphore độc quyền của System V.</div>
         </div>
       </div>
-      <div class="vku-section-label">Bài toán Kinh điển</div>
+      <div class="vku-section-label">Đặc thù System V</div>
     </header>
     <main class="vku-body">
       
@@ -978,28 +1177,22 @@ ipc_sem_t *ipc_sem_create(backend, name, init_val);
       <text x="380" y="250" text-anchor="middle" fill="#132654" font-family="Be Vietnam Pro" font-size="20" font-weight="800">SysV Sem Set</text>
       <text x="380" y="278" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="15">nsems = 5 forks</text>
 
-      <!-- 5 Philosophers -->
       <circle cx="380" cy="64"  r="44" fill="#F2FAF5" stroke="#157347" stroke-width="2.4"/>
       <text x="380" y="61"  text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="17" font-weight="800">P0</text>
       <text x="380" y="81"  text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="12">EAT</text>
-
       <circle cx="576" cy="202" r="44" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
       <text x="576" y="199" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="17" font-weight="800">P1</text>
       <text x="576" y="219" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12">WAIT</text>
-
       <circle cx="502" cy="426" r="44" fill="#F2FAF5" stroke="#157347" stroke-width="2.4"/>
       <text x="502" y="423" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="17" font-weight="800">P2</text>
       <text x="502" y="443" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="12">EAT</text>
-
       <circle cx="258" cy="426" r="44" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
       <text x="258" y="423" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="17" font-weight="800">P3</text>
       <text x="258" y="443" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12">WAIT</text>
-
       <circle cx="184" cy="202" r="44" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
       <text x="184" y="199" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="17" font-weight="800">P4</text>
       <text x="184" y="219" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12">THINK</text>
 
-      <!-- 5 Forks -->
       <rect x="462" y="106" width="58" height="30" rx="3" fill="#FFF9F0" stroke="#F2911B" stroke-width="1.6"/>
       <text x="491" y="126" text-anchor="middle" fill="#B45309" font-family="JetBrains Mono" font-size="13" font-weight="800">F0=0</text>
       <rect x="526" y="302" width="58" height="30" rx="3" fill="#FFF9F0" stroke="#F2911B" stroke-width="1.6"/>
@@ -1066,7 +1259,7 @@ sysv_sem_timedwait_ms(semid, right, <span class="nm">600</span>, <span class="kw
     </div>
 
     <div class="spec-strip" style="grid-template-columns:1fr;">
-      <div class="spec-cell"><span class="spec-k">Lệnh chạy trực tiếp</span><span class="spec-v">./bin/demo_sysv_atomic --mode all</span></div>
+      <div class="spec-cell"><span class="spec-k">Lệnh chạy trực tiếp</span><span class="spec-v">make demo-dining</span></div>
     </div>
   </div>
 </div>
@@ -1076,7 +1269,7 @@ sysv_sem_timedwait_ms(semid, right, <span class="nm">600</span>, <span class="kw
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Bấm chuyển đổi giữa Atomic (nsops=2) và Naive Deadlock để giải thích vì sao POSIX không làm được 1-call All-or-Nothing như System V.</aside>
+  <aside class="slide-notes">Bấm chuyển đổi giữa Atomic (nsops=2) và Naive Deadlock để đối chiếu trực tiếp cơ chế All-or-Nothing của System V.</aside>
 </section>
 <section class="slide" data-title="Tính năng Độc quyền System V: Wait-For-Zero (sem_op == 0)">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
@@ -1126,20 +1319,19 @@ sysv_sem_timedwait_ms(semid, right, <span class="nm">600</span>, <span class="kw
 
   <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;gap:22px;">
     <div class="code-sheet">
-      <div class="code-bar"><span>src/core/sysv_sem.c</span><span>sem_op == 0</span></div>
-      <pre class="code-pre" style="font-size:14.2px;"><span class="cm">/* Khởi tạo semval = N (số Worker) */</span>
+      <div class="code-bar"><span>src/demos/demo_sysv_atomic.c</span><span>sem_op == 0</span></div>
+      <pre class="code-pre" style="font-size:14px;"><span class="cm">/* Khởi tạo semval = N (số Worker) */</span>
 sysv_sem_create_private(&amp;bar, <span class="nm">1</span>, NULL, N);
 
 <span class="cm">/* Mỗi Worker xong việc gọi sem_op = -1 */</span>
 sysv_sem_wait(bar.semid, <span class="nm">0</span>, <span class="kw">false</span>);
 
-<span class="cm">/* Coordinator ngủ cho đến khi semval == 0 */</span>
-<span class="kw">struct</span> sembuf op = { <span class="nm">0</span>, <span class="nm">0</span>, <span class="nm">0</span> };
-semop(bar.semid, &amp;op, <span class="nm">1</span>);</pre>
+<span class="cm">/* Coordinator chờ đến khi semval == 0 */</span>
+sysv_sem_timedwait_zero_ms(bar.semid, <span class="nm">0</span>, <span class="nm">5000</span>);</pre>
     </div>
 
     <div class="note-bar">
-      <strong>Vì sao POSIX không làm được?</strong> POSIX <code class="mono">sem_wait()</code> chỉ biết giảm <code class="mono">-1</code> khi <code class="mono">val &gt; 0</code>. Riêng System V cho phép <code class="mono">sem_op == 0</code> để chờ giá trị về đúng <code class="mono">0</code> trong 1 lời gọi hệ thống duy nhất.
+      <strong>Vì sao POSIX không làm được?</strong> POSIX <code class="mono">sem_wait()</code> chỉ biết giảm <code class="mono">-1</code> khi <code class="mono">val &gt; 0</code>. Riêng System V cho phép <code class="mono">sem_op == 0</code> để chờ giá trị về đúng <code class="mono">0</code> trong 1 lệnh duy nhất.
     </div>
 
     <div class="spec-strip" style="grid-template-columns:1fr;">
@@ -1153,150 +1345,7 @@ semop(bar.semid, &amp;op, <span class="nm">1</span>);</pre>
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Giải thích ngắn gọn: Coordinator khởi tạo semval=4 và gọi semop với sem_op=0 nên bị chặn (GETZCNT=1). Khi Worker thứ 4 giảm semval từ 1 về 0, nhân NetBSD đánh thức Coordinator ngay lập tức.</aside>
-</section>
-<section class="slide" data-title="Bài toán 4: Sleeping Barber Đa tiến trình (Tài nguyên Hữu hạn)">
-  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
-  <div class="slide-frame">
-    <header class="vku-header reveal d1">
-      <div class="vku-header-left">
-        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
-        <div class="vku-header-sep"></div>
-        <div class="vku-title-block">
-          <h2 class="slide-h2" data-editable>Bài toán 4: Sleeping Barber Đa tiến trình (Tài nguyên Hữu hạn)</h2>
-          <div class="slide-sub" data-editable>Điều phối tiến trình Thợ cắt tóc và Khách hàng bằng 3 Semaphore (customers, barbers, mutex) và hàng đợi ghế hữu hạn.</div>
-        </div>
-      </div>
-      <div class="vku-section-label">Bài toán Kinh điển</div>
-    </header>
-    <main class="vku-body">
-      
-<div style="display:flex;flex-direction:column;gap:34px;">
-  <div class="reveal d2">
-    <svg viewBox="0 0 1740 390" width="100%" height="385" fill="none">
-      <rect x="10" y="96" width="276" height="150" rx="4" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.8"/>
-      <text x="148" y="152" text-anchor="middle" fill="#1E3A7B" font-family="Be Vietnam Pro" font-size="23" font-weight="800">12 Tiến trình Khách</text>
-      <text x="148" y="186" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="15">wait(mutex)</text>
-      <text x="148" y="216" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="14">if (waiting &lt; K)</text>
-
-      <path d="M286 171 H416" stroke="#1E3A7B" stroke-width="2.6" class="anim-flow"/>
-      <polygon points="416,163 432,171 416,179" fill="#1E3A7B"/>
-
-      <rect x="440" y="34" width="600" height="206" rx="4" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.8"/>
-      <text x="740" y="76" text-anchor="middle" fill="#132654" font-family="Be Vietnam Pro" font-size="22" font-weight="800">Phòng chờ Shared Memory (K = 3 ghế)</text>
-      <rect x="488" y="106" width="144" height="96" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
-      <text x="560" y="148" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14">GHẾ 0</text>
-      <text x="560" y="180" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="20" font-weight="800">Cust #04</text>
-      <rect x="668" y="106" width="144" height="96" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
-      <text x="740" y="148" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14">GHẾ 1</text>
-      <text x="740" y="180" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="20" font-weight="800">Cust #05</text>
-      <rect x="848" y="106" width="144" height="96" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="5 4"/>
-      <text x="920" y="148" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="14">GHẾ 2</text>
-      <text x="920" y="180" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="18">Trống</text>
-
-      <path d="M740 240 V296" stroke="#C51F2A" stroke-width="2.4" stroke-dasharray="6 4"/>
-      <rect x="440" y="302" width="600" height="62" rx="3" fill="#FDF4F4" stroke="#F2C4C7"/>
-      <text x="740" y="340" text-anchor="middle" fill="#C51F2A" font-family="Be Vietnam Pro" font-size="16.5" font-weight="800">Phòng chờ đầy (waiting == K) → post(mutex) &amp; rời đi ngay</text>
-
-      <path d="M1040 137 H1216" stroke="#157347" stroke-width="2.6" class="anim-flow"/>
-      <polygon points="1216,129 1232,137 1216,145" fill="#157347"/>
-      <text x="1128" y="120" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14" font-weight="700">post(customers)</text>
-
-      <rect x="1240" y="54" width="488" height="186" rx="4" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
-      <text x="1484" y="108" text-anchor="middle" fill="#157347" font-family="Be Vietnam Pro" font-size="24" font-weight="800">Tiến trình Barber (Thợ cắt tóc)</text>
-      <text x="1484" y="148" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="15.5">Ngủ tại wait(customers) khi không có khách</text>
-      <text x="1484" y="184" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="15.5" font-weight="800">Gọi khách: post(barbers) → Cắt tóc</text>
-      <text x="1484" y="218" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="13.5">Đóng cửa sạch bằng cờ shop_closing</text>
-    </svg>
-  </div>
-
-  <div class="spec-strip reveal d3" style="grid-template-columns:repeat(3,1fr);">
-    <div class="spec-cell"><span class="spec-k">Bất biến kiểm chứng</span><span class="spec-v" style="color:var(--ok);">served + balked == total · 0 violations</span></div>
-    <div class="spec-cell"><span class="spec-k">3 Semaphores</span><span class="spec-v">customers=0 · barbers=0 · mutex=1</span></div>
-    <div class="spec-cell"><span class="spec-k">Chạy trên 3 backend</span><span class="spec-v">make demo-barber</span></div>
-  </div>
-</div>
-    </main>
-    <footer class="vku-footer">
-      <span>Lập trình Hệ thống · Đề tài #20: Implement and Demo for Semaphores in IPC</span>
-      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
-    </footer>
-  </div>
-  <aside class="slide-notes">Nêu rõ 2 chiều đồng bộ: Khách gọi post(customers) đánh thức Barber rồi chờ tại wait(barbers); Barber gọi wait(customers) để ngủ khi vắng khách và gọi post(barbers) mời khách vào ghế.</aside>
-</section>
-<section class="slide" data-title="An toàn Hệ thống: Cứu hộ Crash SIGKILL bằng System V SEM_UNDO">
-  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
-  <div class="slide-frame">
-    <header class="vku-header reveal d1">
-      <div class="vku-header-left">
-        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
-        <div class="vku-header-sep"></div>
-        <div class="vku-title-block">
-          <h2 class="slide-h2" data-editable>An toàn Hệ thống: Cứu hộ Crash SIGKILL bằng System V SEM_UNDO</h2>
-          <div class="slide-sub" data-editable>Mô phỏng tiến trình giữ khóa bị giết đột ngột bằng kill -9 — chứng minh điểm khác biệt sống còn giữa System V và POSIX.</div>
-        </div>
-      </div>
-      <div class="vku-section-label">An toàn Hệ thống</div>
-    </header>
-    <main class="vku-body">
-      
-<div style="display:flex;flex-direction:column;gap:34px;">
-  <div class="reveal d2">
-    <table class="acad-table">
-      <thead>
-        <tr>
-          <th>Cấu hình Semaphore (demo_crash_undo)</th>
-          <th>semval Trước kill -9</th>
-          <th>semval Sau kill -9</th>
-          <th>Tiến trình tiếp theo</th>
-          <th>Kết quả thực đo (NetBSD 11.0)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong style="color:var(--ink);">1. POSIX Named Semaphore</strong></td>
-          <td class="mono">0 (đang giữ)</td>
-          <td class="mono" style="color:var(--danger);font-weight:800;">0 (kẹt vĩnh viễn)</td>
-          <td class="mono">sem_timedwait()</td>
-          <td class="mono" style="color:var(--danger);font-weight:800;">DEADLOCKED (ETIMEDOUT)</td>
-        </tr>
-        <tr>
-          <td><strong style="color:var(--ink);">2. System V (không SEM_UNDO)</strong></td>
-          <td class="mono">0 (đang giữ)</td>
-          <td class="mono" style="color:var(--danger);font-weight:800;">0 (kẹt vĩnh viễn)</td>
-          <td class="mono">sysv_timedwait()</td>
-          <td class="mono" style="color:var(--danger);font-weight:800;">DEADLOCKED (ETIMEDOUT)</td>
-        </tr>
-        <tr class="row-focus">
-          <td><strong style="color:var(--ok);">3. System V + cờ SEM_UNDO</strong></td>
-          <td class="mono">0 (đang giữ)</td>
-          <td class="mono" style="color:var(--ok);font-weight:800;">1 (Tự hồi khóa!)</td>
-          <td class="mono" style="color:var(--ok);font-weight:800;">Chiếm ngay (0.00 ms)</td>
-          <td class="mono" style="color:var(--ok);font-weight:800;">AUTO-RECOVERED ✓</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="cols-2 reveal d3" style="align-items:stretch;">
-    <div class="note-bar danger">
-      <strong>Vì sao signal handler không cứu được <code class="mono">SIGKILL</code>?</strong><br/>
-      Tín hiệu <code class="mono">SIGKILL (-9)</code> chấm dứt tiến trình ngay lập tức ở tầng nhân mà không cho phép chạy bất kỳ đoạn code dọn dẹp nào ở userspace. Do đó khóa POSIX bị bỏ lại ở giá trị <code class="mono">0</code> mãi mãi.
-    </div>
-
-    <div class="note-bar ok">
-      <strong>Cơ chế <code class="mono">SEM_UNDO</code> trong nhân NetBSD:</strong><br/>
-      Nhân lưu bảng điều chỉnh <code class="mono">semadj</code> riêng cho từng tiến trình. Khi tiến trình chết vì bất kỳ lý do nào, hàm nhân <code class="mono">semexit()</code> tự động cộng hoàn trả <code class="mono">+1</code> để giải phóng khóa an toàn.
-    </div>
-  </div>
-</div>
-    </main>
-    <footer class="vku-footer">
-      <span>Lập trình Hệ thống · Đề tài #20: Implement and Demo for Semaphores in IPC</span>
-      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
-    </footer>
-  </div>
-  <aside class="slide-notes">Đây là câu hỏi ăn điểm nhất trong mọi buổi bảo vệ về Semaphore IPC: phân biệt rõ vì sao POSIX không chống được SIGKILL, còn System V SEM_UNDO giúp nhân NetBSD (semexit()) tự hoàn tác semadj trong 0.00 ms.</aside>
+  <aside class="slide-notes">Giải thích rào chắn Wait-For-Zero (sem_op == 0): Coordinator ngủ ở hàng đợi GETZCNT cho đến khi Worker cuối cùng giảm semval từ 1 về 0.</aside>
 </section>
 <section class="slide" data-title="Thực nghiệm NetBSD 11.0: Chi phí Kernel CPU & Ring-Buffer IPC">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
@@ -1333,7 +1382,7 @@ semop(bar.semid, &amp;op, <span class="nm">1</span>);</pre>
     <div class="rule-top-ok">
       <div class="mono" style="font-size:13px;font-weight:800;color:#1B7F74;">POSIX NAMED (sem_open)</div>
       <div class="stat-num" style="color:#1B7F74;margin-top:8px;">5.1 ms</div>
-      <div class="stat-sub" style="color:var(--ink-2);font-weight:600;">Kernel CPU · 170.5 ns/op (5.86 M/s · 2.7×)</div>
+      <div class="stat-sub" style="color:var(--ink-2);font-weight:600;">Kernel CPU · 170.5 ns/op (5.86 M/s · 2.75×)</div>
     </div>
 
     <div class="rule-top-navy">
@@ -1349,7 +1398,7 @@ semop(bar.semid, &amp;op, <span class="nm">1</span>);</pre>
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Giải thích nguyên nhân trên NetBSD 11.0: Cả 3 backend đều trap vào nhân (semop vs _ksem), nhưng _ksem của POSIX nhẹ hơn nhiều so với semop phải kiểm tra mảng sembuf, quyền SysV và bảng SEM_UNDO → giảm gần 3× thời gian Kernel CPU.</aside>
+  <aside class="slide-notes">Giải thích nguyên nhân trên NetBSD 11.0: _ksem của POSIX nhẹ hơn nhiều so với semop phải kiểm tra mảng sembuf, quyền SysV và bảng SEM_UNDO → giảm gần 3× thời gian Kernel CPU.</aside>
 </section>
 <section class="slide" data-title="Thực nghiệm NetBSD 11.0: Fast-Path, Ping-Pong & Mở rộng 2 → 12 Procs">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
@@ -1401,7 +1450,7 @@ semop(bar.semid, &amp;op, <span class="nm">1</span>);</pre>
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Nhấn mạnh 3 kết luận rõ ràng từ đồ thị NetBSD: (1) POSIX Named & Unnamed ổn định cao gấp ~2.6–2.85× System V từ 2 đến 12 tiến trình; (2) Ping-Pong ngang nhau (~9–10 µs) vì mỗi lượt bắt buộc gọi bộ lập lịch đổi tiến trình.</aside>
+  <aside class="slide-notes">Nhấn mạnh 2 kết luận từ đồ thị NetBSD: POSIX duy trì tốc độ cao gấp ~2.6–2.85× System V từ 2 đến 12 tiến trình; Ping-Pong ngang nhau (~9–10 µs) do VM 1 vCPU ép chuyển ngữ cảnh mỗi lượt.</aside>
 </section>
 <section class="slide" data-title="Kiểm thử 10/10, Khuyến nghị Lựa chọn & Demo trên NetBSD 11.0">
   <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
@@ -1412,7 +1461,7 @@ semop(bar.semid, &amp;op, <span class="nm">1</span>);</pre>
         <div class="vku-header-sep"></div>
         <div class="vku-title-block">
           <h2 class="slide-h2" data-editable>Kiểm thử 10/10, Khuyến nghị Lựa chọn & Demo trên NetBSD 11.0</h2>
-          <div class="slide-sub" data-editable>Biên dịch sạch -Wall -Wextra -Werror (0 cảnh báo), 10/10 bài kiểm thử PASS và 0 rò rỉ trong ipcs -s.</div>
+          <div class="slide-sub" data-editable>Biên dịch sạch -Wpedantic -Wconversion -Werror (0 cảnh báo), 10/10 bài kiểm thử PASS và 0 rò rỉ trong ipcs -s.</div>
         </div>
       </div>
       <div class="vku-section-label">Kết luận</div>
@@ -1437,7 +1486,7 @@ semop(bar.semid, &amp;op, <span class="nm">1</span>);</pre>
         <span class="mono" style="font-size:13.5px;font-weight:800;color:#1B7F74;">170.5 ns</span>
       </div>
       <p style="font-size:15.5px;color:var(--muted);margin-top:10px;line-height:1.5;">
-        Khi các tiến trình độc lập cần mở chung theo tên (<code class="mono">sem_open</code>), nhanh hơn SysV <strong>2.7×</strong> và không giới hạn <code class="mono">SEMMNI=10</code>.
+        Khi các tiến trình độc lập cần mở chung theo tên (<code class="mono">sem_open</code>), nhanh hơn SysV <strong>2.75×</strong> và không giới hạn <code class="mono">SEMMNI=10</code>.
       </p>
     </div>
 
@@ -1488,7 +1537,7 @@ semop(bar.semid, &amp;op, <span class="nm">1</span>);</pre>
       <span class="vku-footer-right"><span class="vku-footer-dot"></span>Trường Đại học CNTT &amp; Truyền thông Việt – Hàn (VKU)</span>
     </footer>
   </div>
-  <aside class="slide-notes">Tổng kết ngắn gọn tiêu chí chọn đúng 1 trong 3 loại Semaphore trên NetBSD 11.0, và mời Quý Thầy/Cô xem Demo chạy trực tiếp các lệnh make trên terminal NetBSD.</aside>
+  <aside class="slide-notes">Tổng kết khuyến nghị chọn đúng 1 trong 3 chuẩn Semaphore trên NetBSD 11.0, chạy make test && ipcs -s chứng minh 10/10 PASS & 0 rò rỉ, và cảm ơn Quý Thầy/Cô.</aside>
 </section>
   </main>
 
@@ -1734,7 +1783,7 @@ class VkuDeck {
     saveEdits() {
         const map = {};
         document.querySelectorAll('[data-editable]').forEach((el, idx) => { map[idx] = el.innerHTML; });
-        localStorage.setItem('semipc_slides_edits_v6', JSON.stringify(map));
+        localStorage.setItem('semipc_slides_edits_v7', JSON.stringify(map));
     }
 }
 

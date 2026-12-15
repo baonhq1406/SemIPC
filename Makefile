@@ -1,4 +1,4 @@
-# Strict POSIX Makefile — works identically under NetBSD make (bmake) and GNU make
+# Strict POSIX Makefile for NetBSD (bmake)
 CC       = cc
 AR       = ar
 CFLAGS   = -std=c11 -D_GNU_SOURCE -D_NETBSD_SOURCE -Wall -Wextra -Werror \
@@ -43,7 +43,8 @@ $(BUILD_DIR)/sysv_sem.o: src/core/sysv_sem.c include/sysv_sem.h include/common.h
 $(BUILD_DIR)/posix_sem.o: src/core/posix_sem.c include/posix_sem.h include/common.h
 	$(CC) $(CFLAGS) -c src/core/posix_sem.c -o $@
 
-$(BUILD_DIR)/ipc_sem.o: src/core/ipc_sem.c include/ipc_sem.h include/sysv_sem.h include/posix_sem.h include/common.h
+$(BUILD_DIR)/ipc_sem.o: src/core/ipc_sem.c include/ipc_sem.h \
+	include/sysv_sem.h include/posix_sem.h include/common.h
 	$(CC) $(CFLAGS) -c src/core/ipc_sem.c -o $@
 
 $(LIB): $(CORE_OBJS)
@@ -106,7 +107,8 @@ demo-crash: all
 	./$(BIN_DIR)/demo_crash_undo
 
 clean-ipc:
-	@rm -f /dev/shm/ltht_* /dev/shm/sem.ltht_* /var/shm/.shmobj_ltht_* /tmp/ltht_sem_ipc_*.ftok 2>/dev/null || true
+	@rm -f /var/shm/.shmobj_ltht_* /dev/shm/ltht_* /dev/shm/sem.ltht_* \
+		/tmp/ltht_sem_ipc_*.ftok 2>/dev/null || true
 	@echo "Cleaned leftover IPC objects."
 
 clean: clean-ipc

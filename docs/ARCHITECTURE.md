@@ -19,7 +19,7 @@ flowchart TB
     end
 
     subgraph L1["Tầng 1: Thư viện Lõi build/libsemipc.a (src/core/)"]
-        UNI["ipc_sem.c<br/>Giao diện đa hình ipc_sem_t + ipc_shm_t"]
+        UNI["ipc_sem.c<br/>Bộ hàm API dùng chung ipc_sem_t + ipc_shm_t"]
         SYSV["sysv_sem.c<br/>System V (semget/semop/semctl)"]
         POSIX["posix_sem.c<br/>POSIX Named & Unnamed (sem_open/sem_init)"]
         COM["common.c<br/>CLOCK_MONOTONIC · nanosleep · ftok"]

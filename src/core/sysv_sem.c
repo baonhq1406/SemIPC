@@ -7,9 +7,8 @@
 
 /*
  * Portable timed semop:
- *   - Linux provides semtimedop(2) natively.
- *   - NetBSD does not implement semtimedop(2), so we preserve All-or-Nothing
- *     atomicity using semop(..., IPC_NOWAIT) with short nanosleep backoff.
+ *   NetBSD does not implement semtimedop(2), so we preserve All-or-Nothing
+ *   atomicity using semop(..., IPC_NOWAIT) with short nanosleep backoff.
  */
 static int sysv_semtimedop_portable(int semid, struct sembuf *ops, size_t nops,
                                     uint64_t timeout_ms) {

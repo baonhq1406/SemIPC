@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <semaphore.h>
 
-/* POSIX Named Semaphore (NetBSD kernel _ksem / Linux /dev/shm/sem.<name>) */
+/* POSIX Named Semaphore (backed by kernel _ksem on NetBSD) */
 typedef struct {
     sem_t *sem;
     char name[128]; /* Leading '/' included */

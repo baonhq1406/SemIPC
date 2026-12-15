@@ -119,7 +119,7 @@ static int run_dining(bool deadlock_mode, int meals, int work_ms, uint64_t tmo_m
         return 1;
     }
 
-    pid_t pids[NUM_PHIL];
+    pid_t pids[NUM_PHIL] = {0};
     for (int i = 0; i < NUM_PHIL; i++) {
         pids[i] = fork();
         if (pids[i] < 0) {

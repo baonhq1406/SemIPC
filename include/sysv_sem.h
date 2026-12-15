@@ -8,7 +8,7 @@
 #include <sys/sem.h>
 #include <sys/types.h>
 
-/* Portable union semun required by semctl(2) on NetBSD & Linux */
+/* Explicit union semun required by semctl(2) on NetBSD */
 union sysv_semun {
     int val;
     struct semid_ds *buf;

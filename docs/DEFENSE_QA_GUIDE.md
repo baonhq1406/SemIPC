@@ -4,14 +4,16 @@ Tài liệu này giúp từng thành viên nắm chắc **100% các file mã ngu
 
 ---
 
-## 1. Gợi ý Phân chia Phần Trình bày & Nắm Code (4 Thành viên)
+## 1. Phân chia Phần Trình bày & Nắm Code (4 Thành viên — 15 Slide Liền mạch)
 
-| Thành viên | Phần phụ trách trình bày | Các file cần đọc kỹ để trả lời thầy | Slide tương ứng |
-| :--- | :--- | :--- | :--- |
-| **Thành viên 1 (Nhóm trưởng)** | Tổng quan đề tài, đặt vấn đề Race Condition, thiết kế API thống nhất `ipc_sem_t`, kiến trúc lõi & Tổng kết demo trực tiếp | `include/ipc_sem.h`, `src/core/ipc_sem.c`, `src/core/common.c`, `src/demos/demo_race.c`, `Makefile` | Slide 1, 2, 3, 5, 14 |
-| **Thành viên 2** | Cài đặt chi tiết **System V Semaphore** + các tính năng độc quyền: Dining Philosophers (`nsops=2`), Wait-For-Zero (`sem_op==0`) và `SIGKILL SEM_UNDO` | `src/core/sysv_sem.c`, `src/demos/demo_sysv_atomic.c`, `src/demos/demo_crash_undo.c` | Slide 4, 8, 9, 11 |
-| **Thành viên 3** | Cài đặt chi tiết **POSIX Named & Unnamed Semaphore** + 3 bài toán kinh điển: Producer–Consumer, Readers–Writers (Fair Turnstile), Sleeping Barber | `src/core/posix_sem.c`, `src/demos/demo_prodcons.c`, `src/demos/demo_rw.c`, `src/demos/demo_barber.c` | Slide 6, 7, 10 |
-| **Thành viên 4** | Thực nghiệm **Benchmark 3 backend trên NetBSD 11.0**, phân tích chi phí nhân (`getrusage`), kiểm thử tự động `test_suite.c` & kiểm tra `ipcs -s` | `src/demos/demo_bench.c`, `tests/test_suite.c`, `scripts/plot_benchmarks.py` | Slide 12, 13, 14 |
+Thứ tự nói **liền mạch 1 lượt mỗi người** (không chuyền mic qua lại), mỗi thành viên đều có **phần lõi/kỹ thuật trên slide riêng** + **demo chạy trực tiếp trên NetBSD 11.0**:
+
+| Thành viên | Phần phụ trách trình bày | Các file cần đọc kỹ (Số dòng) | Lệnh Demo trực tiếp (NetBSD) | Slide liền mạch |
+| :--- | :--- | :--- | :--- | :--- |
+| **Thành viên 1 (Nhóm trưởng)** | Mở đầu đề tài, kiến trúc 3 tầng C11, Race Condition, bộ hàm API dùng chung `ipc_sem_t` + so sánh 3 backend & An toàn hệ thống (`SIGKILL SEM_UNDO`) | `common.{h,c}`, `ipc_sem.{h,c}`, `demo_race.c`, `demo_crash_undo.c`, `Makefile` (**1.032 dòng · 28,2%**) | `make demo-race` & `make demo-crash` | **Slide 1 – 5** |
+| **Thành viên 2** | Cài đặt chi tiết **POSIX Named & Unnamed Semaphore** (`_ksem`, `shm_open + mmap`) + 2 bài toán hàng đợi hữu hạn: Producer–Consumer & Sleeping Barber | `posix_sem.{h,c}`, `demo_prodcons.c`, `demo_barber.c` (**811 dòng · 22,2%**) | `make demo-prodcons` & `make demo-barber` | **Slide 6 – 8** |
+| **Thành viên 3** | Cài đặt chi tiết **System V Semaphore** (`ftok/semget/semctl`, wrapper `IPC_NOWAIT + nanosleep` trên NetBSD) + chống Starvation (Readers–Writers Turnstile), phá Deadlock (Dining `nsops=2`) & Wait-For-Zero | `sysv_sem.{h,c}`, `demo_rw.c`, `demo_sysv_atomic.c` (**866 dòng · 23,7%**) | `./bin/demo_rw --backend sysv`, `make demo-dining`, `./bin/demo_sysv_atomic --mode barrier` | **Slide 9 – 12** |
+| **Thành viên 4** | Thực nghiệm **Benchmark 3 backend trên NetBSD 11.0** (`getrusage` CPU, Fast-Path, Ping-Pong, mở rộng 2→12 tiến trình), kiểm thử tự động 10/10, kiểm tra `ipcs -s` & Kết luận | `demo_bench.c`, `test_suite.c`, `plot_benchmarks.py` (**948 dòng · 25,9%**) | `make bench`, `make test` & `ipcs -s` | **Slide 13 – 15** |
 
 ---
 

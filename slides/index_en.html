@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semaphores in IPC (NetBSD 11.0) — Vietnam – Korea University of ICT (VKU)</title>
+  <link rel="icon" type="image/svg+xml" href="assets/vku_logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+/* ===========================================
+   VIEWPORT & PRINT INVARIANT (1920x1080 STAGE)
+   =========================================== */
+html, body {
+    width: 100%; height: 100%; margin: 0; padding: 0;
+    overflow: hidden; background: #DCE3EC;
+    font-family: var(--font-sans); color: var(--ink);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+.deck-stage {
+    position: fixed; top: 0; left: 0; width: 1920px; height: 1080px;
+    transform-origin: 0 0; overflow: hidden; background: #FFFFFF;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+}
+.slide {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+    background: #FFFFFF; overflow: hidden; opacity: 0; pointer-events: none; z-index: 1;
+    transition: opacity 0.44s var(--ease), transform 0.50s var(--ease);
+}
+body[data-fx="slide"] .slide.from-right { transform: translate3d(56px, 0, 0); opacity: 0; }
+body[data-fx="slide"] .slide.from-left  { transform: translate3d(-56px, 0, 0); opacity: 0; }
+body[data-fx="slide"] .slide.to-left    { transform: translate3d(-44px, 0, 0); opacity: 0; }
+body[data-fx="slide"] .slide.to-right   { transform: translate3d(44px, 0, 0); opacity: 0; }
+body[data-fx="zoom"] .slide.from-right  { transform: scale(1.03); opacity: 0; }
+body[data-fx="zoom"] .slide.from-left   { transform: scale(0.97); opacity: 0; }
+body[data-fx="zoom"] .slide.to-left     { transform: scale(0.97); opacity: 0; }
+body[data-fx="zoom"] .slide.to-right    { transform: scale(1.03); opacity: 0; }
+body[data-fx="fade"] .slide.from-right,
+body[data-fx="fade"] .slide.from-left,
+body[data-fx="fade"] .slide.to-left,
+body[data-fx="fade"] .slide.to-right    { transform: none; opacity: 0; }
+
+.slide.active {
+    opacity: 1 !important; transform: translate3d(0, 0, 0) scale(1) !important;
+    pointer-events: auto; z-index: 10;
+}
+
+@media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { width: 1920px !important; height: auto !important; overflow: visible !important; background: #FFFFFF !important; }
+    .deck-stage { position: static !important; width: 1920px !important; height: auto !important; transform: none !important; overflow: visible !important; box-shadow: none !important; }
+    .slide {
+        position: relative !important; opacity: 1 !important; transform: none !important;
+        pointer-events: auto !important; display: block !important;
+        break-after: page; page-break-after: always; transition: none !important;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .slide .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .deck-controls, .top-progress, .overview-modal, .notes-drawer, .edit-hotzone, .edit-toggle { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.1s !important; }
+}
+
+/* ===========================================
+   VKU OFFICIAL BRAND TOKENS (HUMAN EDITORIAL)
+   =========================================== */
+:root {
+    --font-sans: 'Inter', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --vku-red:    #C51F2A;
+    --vku-gold:   #F2911B;
+    --vku-navy:   #1E3A7B;
+    --vku-navy-dk:#132654;
+    --vku-tint:   #F3F6FB;
+
+    --bg:         #FFFFFF;
+    --surface:    #F8FAFC;
+    --line:       #D8E0EA;
+    --line-light: #E8EDF3;
+    --ink:        #111827;
+    --ink-2:      #374151;
+    --muted:      #5F6B7A;
+
+    --ok:         #157347;
+    --ok-bg:      #F2FAF5;
+    --ok-line:    #B7E1C8;
+    --danger:     #C51F2A;
+    --danger-bg:  #FDF4F4;
+    --danger-line:#F2C4C7;
+    --warn:       #B45309;
+    --warn-bg:    #FFF9F0;
+    --warn-line:  #F6D5A8;
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ===========================================
+   AUTHENTIC VKU SLIDE MASTER FRAME
+   =========================================== */
+.vku-ribbon { position: absolute; top: 0; left: 0; right: 0; height: 6px; display: flex; z-index: 20; }
+.vku-ribbon .r-red  { width: 13%; background: var(--vku-red); }
+.vku-ribbon .r-gold { width: 13%; background: var(--vku-gold); }
+.vku-ribbon .r-navy { flex: 1;    background: var(--vku-navy); }
+
+.slide-frame {
+    position: relative; width: 1920px; height: 1080px;
+    padding: 42px 88px 34px 88px; display: flex; flex-direction: column; background: #FFFFFF;
+}
+.vku-header {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 32px;
+    padding-bottom: 18px; border-bottom: 2.5px solid var(--vku-navy); flex-shrink: 0;
+}
+.vku-header-left { display: flex; align-items: center; gap: 24px; min-width: 0; flex: 1; }
+.vku-header-logo { height: 46px; width: auto; display: block; flex-shrink: 0; }
+.vku-header-sep  { width: 1.5px; height: 44px; background: var(--line); flex-shrink: 0; }
+.vku-title-block { min-width: 0; }
+.slide-h2 { font-size: 36px; font-weight: 800; line-height: 1.15; letter-spacing: -0.025em; color: var(--vku-navy-dk); }
+.slide-sub { margin-top: 4px; font-size: 17px; font-weight: 500; color: var(--muted); line-height: 1.35; }
+.vku-section-label {
+    font-size: 13.5px; font-weight: 700; color: var(--vku-navy);
+    letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; padding-bottom: 4px;
+}
+.vku-body {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center;
+    padding: 28px 0 20px 0;
+}
+.vku-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 14px; border-top: 1px solid var(--line-light);
+    font-size: 13.5px; font-weight: 500; color: var(--muted); flex-shrink: 0;
+}
+.vku-footer-right { display: inline-flex; align-items: center; gap: 10px; color: var(--vku-navy); font-weight: 600; }
+.vku-footer-dot { width: 6px; height: 6px; background: var(--vku-gold); display: inline-block; }
+
+.reveal { opacity: 0; transform: translateY(10px); transition: opacity 0.36s var(--ease), transform 0.36s var(--ease); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.d1 { transition-delay: 0.03s; }
+.d2 { transition-delay: 0.09s; }
+.d3 { transition-delay: 0.15s; }
+@keyframes flowDash { to { stroke-dashoffset: -32; } }
+.anim-flow { stroke-dasharray: 8 5; animation: flowDash 1.25s linear infinite; }
+
+/* ===========================================
+   FLAT EDITORIAL PRIMITIVES
+   =========================================== */
+.cols-2       { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.cols-split-l { display: grid; grid-template-columns: 1.42fr 1fr; gap: 44px; align-items: center; }
+.cols-split-r { display: grid; grid-template-columns: 1fr 1.42fr; gap: 44px; align-items: center; }
+.cols-3       { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+.col-divider  { border-left: 1px solid var(--line); padding-left: 36px; }
+
+.rule-top-navy { border-top: 3px solid var(--vku-navy); padding-top: 18px; }
+.rule-top-red  { border-top: 3px solid var(--vku-red);  padding-top: 18px; }
+.rule-top-gold { border-top: 3px solid var(--vku-gold); padding-top: 18px; }
+.rule-top-ok   { border-top: 3px solid var(--ok);       padding-top: 18px; }
+
+.fig-frame { background: #FFFFFF; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
+.fig-frame img { width: 100%; display: block; }
+.fig-caption { margin-top: 10px; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.fig-caption strong { color: var(--ink-2); font-weight: 700; }
+
+.chart-plain { display: flex; flex-direction: column; align-items: center; }
+.chart-plain img { width: 100%; height: auto; object-fit: contain; display: block; }
+
+.code-sheet { background: #F8FAFC; border: 1px solid var(--line); border-left: 4px solid var(--vku-navy); border-radius: 3px; overflow: hidden; }
+.code-sheet.ok     { border-left-color: var(--ok); background: #FAFDFB; }
+.code-sheet.danger { border-left-color: var(--danger); background: #FFFBFB; }
+.code-bar {
+    padding: 8px 16px; background: #EFF3F8; border-bottom: 1px solid var(--line-light);
+    font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--ink-2);
+    display: flex; justify-content: space-between; align-items: center;
+}
+.code-sheet.ok .code-bar     { background: var(--ok-bg); color: var(--ok); }
+.code-sheet.danger .code-bar { background: var(--danger-bg); color: var(--danger); }
+.code-pre {
+    padding: 16px 20px; font-family: var(--font-mono); font-size: 14.5px; line-height: 1.60;
+    color: var(--ink); white-space: pre;
+}
+.kw  { color: var(--vku-navy); font-weight: 700; }
+.nm  { color: #B45309; font-weight: 700; }
+.cm  { color: #6B7280; }
+.okc { color: var(--ok); font-weight: 700; }
+.erc { color: var(--danger); font-weight: 700; }
+
+.acad-table { width: 100%; border-collapse: collapse; border-top: 2.5px solid var(--vku-navy); border-bottom: 2px solid var(--vku-navy); font-size: 16.5px; }
+.acad-table th {
+    text-align: left; padding: 13px 15px; background: var(--vku-tint); color: var(--vku-navy-dk);
+    font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    border-bottom: 1.5px solid var(--line);
+}
+.acad-table td { padding: 15px; border-bottom: 1px solid var(--line-light); color: var(--ink-2); font-weight: 500; }
+.acad-table tr:last-child td { border-bottom: none; }
+.acad-table tr.row-focus td { background: #F4F7FC; color: var(--ink); font-weight: 600; }
+
+.note-bar { padding: 14px 20px; background: var(--vku-tint); border-left: 4px solid var(--vku-navy); font-size: 15.5px; color: var(--ink-2); line-height: 1.48; }
+.note-bar.ok     { background: var(--ok-bg); border-left-color: var(--ok); }
+.note-bar.danger { background: var(--danger-bg); border-left-color: var(--danger); }
+
+.tab-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #FFFFFF; }
+.tab-btn {
+    border: none; background: transparent; padding: 8px 16px;
+    font-family: var(--font-sans); font-size: 14px; font-weight: 700; color: var(--muted);
+    cursor: pointer; border-right: 1px solid var(--line); transition: background 0.16s, color 0.16s;
+}
+.tab-btn:last-child { border-right: none; }
+.tab-btn.is-danger { background: var(--danger); color: #FFFFFF; }
+.tab-btn.is-ok     { background: var(--ok); color: #FFFFFF; }
+
+.act-btn {
+    border: 1px solid var(--line); background: #FFFFFF; color: var(--ink); border-radius: 4px;
+    padding: 8px 15px; font-family: var(--font-sans); font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.act-btn:hover { background: var(--vku-tint); border-color: var(--vku-navy); }
+
+.stat-num { font-family: var(--font-mono); font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: var(--vku-navy); }
+.stat-lbl { margin-top: 8px; font-size: 16.5px; font-weight: 700; color: var(--ink); }
+.stat-sub { margin-top: 4px; font-size: 14.5px; color: var(--muted); }
+
+.spec-strip { display: grid; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #FAFCFF; }
+.spec-cell { padding: 14px 22px; border-right: 1px solid var(--line-light); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.spec-cell:last-child { border-right: none; }
+.spec-k { font-size: 14.5px; font-weight: 700; color: var(--ink-2); }
+.spec-v { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--vku-navy); }
+
+/* ===========================================
+   COVER SLIDE — AUTHENTIC VKU GEOMETRIC MASTER
+   =========================================== */
+.cover-frame { position: relative; width: 1920px; height: 1080px; display: grid; grid-template-columns: 74px 1fr; background: #FFFFFF; }
+.cover-rail { background: var(--vku-navy); display: flex; flex-direction: column; }
+.cover-rail .cr-red  { height: 22%; background: var(--vku-red); }
+.cover-rail .cr-gold { height: 14%; background: var(--vku-gold); }
+.cover-rail .cr-navy { flex: 1; background: var(--vku-navy); }
+.cover-main { padding: 58px 92px 46px 84px; display: flex; flex-direction: column; justify-content: space-between; }
+.cover-uni-row { display: flex; align-items: center; justify-content: space-between; padding-bottom: 24px; border-bottom: 1.5px solid var(--line); }
+.cover-uni-brand { display: flex; align-items: center; gap: 24px; }
+.cover-uni-brand img { height: 76px; width: auto; display: block; }
+.cover-uni-text { border-left: 2px solid var(--vku-navy); padding-left: 22px; }
+.cover-uni-sup  { font-size: 15px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.cover-uni-name { margin-top: 3px; font-size: 20px; font-weight: 800; color: var(--vku-navy-dk); letter-spacing: -0.01em; }
+.cover-uni-en   { margin-top: 2px; font-size: 13.5px; font-weight: 500; color: var(--muted); }
+.cover-course-meta  { text-align: right; }
+.cover-course-title { font-size: 16px; font-weight: 800; color: var(--vku-navy); text-transform: uppercase; letter-spacing: 0.04em; }
+.cover-course-sub   { margin-top: 4px; font-size: 15px; font-weight: 600; color: var(--vku-red); }
+
+.cover-center { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 64px; align-items: center; padding: 20px 0; }
+.cover-kicker { display: inline-block; font-size: 15px; font-weight: 700; color: var(--vku-red); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 14px; }
+.cover-h1 { font-size: 66px; font-weight: 800; line-height: 1.07; letter-spacing: -0.03em; color: var(--vku-navy-dk); }
+.cover-h1 span { color: var(--vku-navy); }
+.cover-desc { margin-top: 22px; font-size: 20.5px; line-height: 1.5; color: var(--ink-2); max-width: 720px; }
+.cover-metrics { margin-top: 42px; padding-top: 26px; border-top: 1.5px solid var(--line); display: grid; grid-template-columns: repeat(4, auto); gap: 40px; width: fit-content; }
+.cm-val { font-family: var(--font-mono); font-size: 32px; font-weight: 800; color: var(--vku-navy); line-height: 1.1; }
+.cm-lbl { margin-top: 4px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.cover-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 18px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+
+/* ===========================================
+   MINIMAL HOVER-ONLY CONTROLS (NO PAGE #)
+   =========================================== */
+.top-progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--vku-red); z-index: 1200; transition: width 0.3s var(--ease); }
+.deck-controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1100; }
+.ctrl-bar {
+    display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.90); backdrop-filter: blur(10px);
+    border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    white-space: nowrap; opacity: 0.25; transition: opacity 0.22s ease;
+}
+.ctrl-bar:hover, .ctrl-bar:focus-within { opacity: 1; }
+.ctrl-btn { border: none; background: transparent; color: var(--ink-2); font-family: var(--font-sans); font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+.ctrl-btn:hover { background: var(--vku-tint); color: var(--vku-navy); }
+.ctrl-div { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
+
+.overview-modal { position: fixed; inset: 0; z-index: 2000; background: rgba(17, 24, 39, 0.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 36px; }
+.overview-modal.open { display: flex; }
+.overview-box { width: 100%; max-width: 1220px; max-height: 86vh; background: #FFFFFF; border-radius: 6px; padding: 26px 30px; overflow-y: auto; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28); }
+.overview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+.ov-item { text-align: left; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; background: #FFFFFF; cursor: pointer; font-family: var(--font-sans); }
+.ov-item:hover { border-color: var(--vku-navy); background: var(--vku-tint); }
+.ov-item.cur   { border-color: var(--vku-navy); border-left: 4px solid var(--vku-red); background: var(--vku-tint); }
+
+.notes-drawer {
+    position: fixed; bottom: 66px; left: 50%; transform: translateX(-50%);
+    width: min(860px, calc(100vw - 32px)); background: rgba(19, 38, 84, 0.96); color: #F8FAFC;
+    padding: 18px 24px; border-radius: 6px; border-top: 3px solid var(--vku-gold);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.30); z-index: 1500; display: none; font-size: 15px; line-height: 1.55;
+}
+.notes-drawer.open { display: block; }
+.notes-head { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--vku-gold); margin-bottom: 6px; }
+.slide-notes { display: none !important; }
+
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 72px; height: 72px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 14px; left: 14px; z-index: 10001; opacity: 0; pointer-events: none;
+    border: 1px solid var(--line); background: #FFFFFF; color: var(--ink);
+    border-radius: 4px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: opacity 0.2s;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--vku-navy); color: #FFFFFF; border-color: var(--vku-navy); }
+[contenteditable="true"] { outline: 2px dashed var(--vku-navy); outline-offset: 4px; }
+</style>
+</head>
+<body data-fx="slide">
+  <div class="top-progress" id="topProgress"></div>
+  <div class="edit-hotzone" id="editHotzone" title="Quick Edit Mode (E)"></div>
+  <button class="edit-toggle" id="editToggle" type="button">Edit Text (E)</button>
+
+  <main class="deck-stage" id="deckStage">
+
+<section class="slide active visible" data-title="Semaphores in IPC (NetBSD 11.0) — Topic #20">
+  <div class="cover-frame">
+    <div class="cover-rail">
+      <div class="cr-red"></div>
+      <div class="cr-gold"></div>
+      <div class="cr-navy"></div>
+    </div>
+    <div class="cover-main">
+      <div class="cover-uni-row reveal d1">
+        <div class="cover-uni-brand">
+          <img src="assets/vku_logo_full.svg" alt="VKU Logo" />
+          <div class="cover-uni-text">
+            <div class="cover-uni-sup">The University of Danang</div>
+            <div class="cover-uni-name">Vietnam – Korea University of Information and Communication Technology</div>
+            <div class="cover-uni-en">Faculty of Computer Science · Systems Programming (VKU)</div>
+          </div>
+        </div>
+        <div class="cover-course-meta">
+          <div class="cover-course-title">Systems Programming Project Report</div>
+          <div class="cover-course-sub">Topic #20 · NetBSD 11.0 / C11</div>
+        </div>
+      </div>
+
+      <div class="cover-center">
+        <div class="reveal d2">
+          <div class="cover-kicker">Implement and Demo for Semaphores in IPC</div>
+          <h1 class="cover-h1" data-editable>Semaphores<br/><span>in Inter-Process Communication (NetBSD)</span></h1>
+          <p class="cover-desc" data-editable>
+            Implementation, classic synchronization demonstrations, and empirical evaluation of all 3 standard UNIX Semaphore mechanisms on NetBSD 11.0 (System V, POSIX Named, POSIX Unnamed).
+          </p>
+
+          <div class="cover-metrics">
+            <div>
+              <div class="cm-val">3</div>
+              <div class="cm-lbl">Semaphore Standards</div>
+            </div>
+            <div>
+              <div class="cm-val" style="color:var(--vku-red);">6</div>
+              <div class="cm-lbl">Classic IPC Demos</div>
+            </div>
+            <div>
+              <div class="cm-val" style="color:var(--vku-gold);">2.85×</div>
+              <div class="cm-lbl">POSIX vs. System V</div>
+            </div>
+            <div>
+              <div class="cm-val" style="color:var(--ok);">10/10</div>
+              <div class="cm-lbl">NetBSD Tests Pass</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal d3">
+          <div class="fig-frame" style="height:560px;background:#F7F9FC;">
+            <img src="assets/art_hero_semaphore.jpg" alt="Semaphore IPC Synchronization Gate Mechanism" style="height:100%;object-fit:cover;" />
+          </div>
+          <div class="fig-caption">
+            <span><strong>Illustration:</strong> Cross-process synchronization and shared resource access control</span>
+            <span class="mono">NetBSD 11.0-amd64</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover-bottom reveal d3">
+        <span data-editable>Faculty of Computer Science · Semester 5 · Da Nang</span>
+        <span class="mono" style="color:var(--vku-navy);font-weight:700;">github.com/baonhq1406/SemIPC</span>
+      </div>
+    </div>
+  </div>
+  <aside class="slide-notes">Opening: Good morning/afternoon Professors. Today we present Topic #20 — Implement and Demo for Semaphores in IPC on NetBSD 11.0 in pure C11.</aside>
+</section>
+
+<section class="slide" data-title="Project Objectives & 3-Layer Pure C11 Architecture">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Project Objectives &amp; 3-Layer Pure C11 Architecture</h2>
+          <div class="slide-sub" data-editable>Clean codebase (~3,300 lines of C11), built natively on NetBSD 11.0 with bmake and gcc 12.5 with zero warnings.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Overview &amp; Architecture</div>
+    </header>
+    <main class="vku-body">
+
+<div class="cols-split-r" style="align-items:center;">
+  <div class="reveal d2" style="display:flex;flex-direction:column;gap:28px;">
+    <div class="rule-top-navy">
+      <div class="mono" style="font-size:13px;font-weight:700;color:var(--vku-navy);">OBJECTIVE 01 · CORE LIBRARY</div>
+      <div style="font-size:22px;font-weight:800;color:var(--ink);margin-top:6px;">Unify 3 IPC Semaphore Standards</div>
+      <p style="font-size:16px;color:var(--muted);margin-top:6px;line-height:1.5;">
+        Build <code class="mono">libsemipc.a</code> wrapping System V, POSIX Named, and POSIX Unnamed behind a single unified <code class="mono">ipc_sem_t</code> API.
+      </p>
+    </div>
+
+    <div class="rule-top-gold">
+      <div class="mono" style="font-size:13px;font-weight:700;color:var(--warn);">OBJECTIVE 02 · CLASSIC SYNCHRONIZATION</div>
+      <div style="font-size:22px;font-weight:800;color:var(--ink);margin-top:6px;">6 Focused Multi-Process Demos</div>
+      <p style="font-size:16px;color:var(--muted);margin-top:6px;line-height:1.5;">
+        Race Condition, <code class="mono">SIGKILL SEM_UNDO</code>, Producer–Consumer, Sleeping Barber, Readers–Writers, and Dining Philosophers + Wait-For-Zero.
+      </p>
+    </div>
+
+    <div class="rule-top-red">
+      <div class="mono" style="font-size:13px;font-weight:700;color:var(--vku-red);">OBJECTIVE 03 · NETBSD 11.0 EVALUATION</div>
+      <div style="font-size:22px;font-weight:800;color:var(--ink);margin-top:6px;">Benchmarking &amp; Zero IPC Leaks</div>
+      <p style="font-size:16px;color:var(--muted);margin-top:6px;line-height:1.5;">
+        Benchmark Fast-Path, Ping-Pong, Contended (2→12 procs), <code class="mono">getrusage</code> CPU, plus 10/10 automated tests and clean <code class="mono">ipcs -s</code>.
+      </p>
+    </div>
+  </div>
+
+  <div class="reveal d3 col-divider">
+    <svg viewBox="0 0 860 540" width="100%" height="535" fill="none">
+      <rect x="4" y="10" width="852" height="148" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+      <rect x="4" y="10" width="6" height="148" fill="#157347"/>
+      <text x="28" y="40" fill="#157347" font-family="JetBrains Mono" font-size="13.5" font-weight="800">LAYER 3 · BENCHMARK &amp; AUTOMATED VERIFICATION (NETBSD 11.0 / LINUX)</text>
+      <rect x="28" y="60" width="390" height="74" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="223" y="92" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="800">demo_bench + plot_benchmarks.py</text>
+      <text x="223" y="118" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12.5">Fast-Path · Ping-Pong · 2→12 Procs · getrusage</text>
+      <rect x="442" y="60" width="390" height="74" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.5"/>
+      <text x="637" y="92" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="15.5" font-weight="800">tests/test_suite.c (10/10 PASS)</text>
+      <text x="637" y="118" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="12.5">3 Backends · Atomic · Wait-0 · SEM_UNDO · 0 Leaks</text>
+
+      <path d="M430 158 V196" stroke="#64748B" stroke-width="2.2" class="anim-flow"/>
+
+      <rect x="4" y="196" width="852" height="150" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+      <rect x="4" y="196" width="6" height="150" fill="#F2911B"/>
+      <text x="28" y="226" fill="#B45309" font-family="JetBrains Mono" font-size="13.5" font-weight="800">LAYER 2 · 6 CLASSIC SYNCHRONIZATION DEMOS (src/demos/)</text>
+      <rect x="28"  y="246" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="156" y="270" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">1. demo_race</text>
+      <rect x="302" y="246" width="256" height="38" rx="3" fill="#FDF4F4" stroke="#C51F2A"/>
+      <text x="430" y="270" text-anchor="middle" fill="#C51F2A" font-family="JetBrains Mono" font-size="14" font-weight="700">2. demo_crash_undo</text>
+      <rect x="576" y="246" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="704" y="270" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">3. demo_prodcons</text>
+      <rect x="28"  y="294" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="156" y="318" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">4. demo_barber</text>
+      <rect x="302" y="294" width="256" height="38" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="430" y="318" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="14" font-weight="700">5. demo_rw</text>
+      <rect x="576" y="294" width="256" height="38" rx="3" fill="#FFF9F0" stroke="#F2911B"/>
+      <text x="704" y="318" text-anchor="middle" fill="#9A3412" font-family="JetBrains Mono" font-size="14" font-weight="700">6. demo_sysv_atomic</text>
+
+      <path d="M430 346 V384" stroke="#1E3A7B" stroke-width="2.4" class="anim-flow"/>
+
+      <rect x="4" y="384" width="852" height="148" rx="4" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.8"/>
+      <rect x="4" y="384" width="6" height="148" fill="#C51F2A"/>
+      <text x="28" y="414" fill="#132654" font-family="JetBrains Mono" font-size="13.5" font-weight="800">LAYER 1 · CORE SEMAPHORE LIBRARY (build/libsemipc.a — ipc_sem.c + common.c)</text>
+      <rect x="28" y="434" width="256" height="78" rx="3" fill="#FFFFFF" stroke="#C51F2A" stroke-width="1.4"/>
+      <text x="156" y="466" text-anchor="middle" fill="#111827" font-family="Inter" font-size="16" font-weight="800">System V (sysv_sem.c)</text>
+      <text x="156" y="492" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12.5">semget · semop · SEM_UNDO</text>
+      <rect x="302" y="434" width="256" height="78" rx="3" fill="#FFFFFF" stroke="#2A9D8F" stroke-width="1.4"/>
+      <text x="430" y="466" text-anchor="middle" fill="#111827" font-family="Inter" font-size="16" font-weight="800">POSIX Named</text>
+      <text x="430" y="492" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12.5">sem_open · sem_wait/post</text>
+      <rect x="576" y="434" width="256" height="78" rx="3" fill="#1E3A7B"/>
+      <text x="704" y="466" text-anchor="middle" fill="#FFFFFF" font-family="Inter" font-size="16" font-weight="800">POSIX Unnamed</text>
+      <text x="704" y="492" text-anchor="middle" fill="#DBEAFE" font-family="JetBrains Mono" font-size="12.5">sem_init(1) · shm_open+mmap</text>
+    </svg>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Introduce our 3 APUE/NetBSD-aligned project objectives and the clean 3-layer C11 architecture: core library (libsemipc.a), 6 classic demos, and benchmarks + 10 automated tests.</aside>
+</section>
+
+<section class="slide" data-title="Problem Statement: 83.3% Lost Updates on Shared Memory Without Semaphores">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Problem Statement: 83.3% Lost Updates on Shared Memory Without Semaphores</h2>
+          <div class="slide-sub" data-editable>Live demo_race experiment on NetBSD 11.0 (6 processes × 15,000 increments on a shared counter).</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Problem Statement</div>
+    </header>
+    <main class="vku-body">
+
+<div class="cols-2" style="align-items:stretch;">
+  <div class="reveal d2" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);">
+      <span style="font-size:18px;font-weight:800;color:var(--vku-navy-dk);">Execution Timeline on <code class="mono">MAP_SHARED</code></span>
+      <div class="tab-switch" id="raceToggle">
+        <button class="tab-btn is-danger" data-race="unsafe">No Lock</button>
+        <button class="tab-btn" data-race="safe">With Semaphore</button>
+      </div>
+    </div>
+
+    <div id="raceViewUnsafe" style="flex:1;display:flex;align-items:center;">
+      <svg viewBox="0 0 800 355" width="100%" height="350" fill="none">
+        <text x="6" y="24" fill="#5F6B7A" font-family="JetBrains Mono" font-size="13" font-weight="700">TIME →</text>
+        <line x1="72" y1="20" x2="792" y2="20" stroke="#D8E0EA" stroke-dasharray="4 4"/>
+        <text x="6" y="98" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="800">Proc A</text>
+        <rect x="104" y="60" width="194" height="64" rx="3" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.5"/>
+        <text x="201" y="98" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="15" font-weight="700">1. LOAD = 100</text>
+        <rect x="318" y="60" width="194" height="64" rx="3" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.5"/>
+        <text x="415" y="98" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="15" font-weight="700">3. ADD → 101</text>
+        <rect x="532" y="60" width="206" height="64" rx="3" fill="#FDF4F4" stroke="#C51F2A" stroke-width="1.6"/>
+        <text x="635" y="98" text-anchor="middle" fill="#C51F2A" font-family="JetBrains Mono" font-size="15" font-weight="800">4. STORE = 101</text>
+
+        <text x="6" y="212" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="800">Proc B</text>
+        <rect x="206" y="174" width="234" height="64" rx="3" fill="#FFF9F0" stroke="#F2911B" stroke-width="1.6"/>
+        <text x="323" y="212" text-anchor="middle" fill="#B45309" font-family="JetBrains Mono" font-size="15" font-weight="700">2. LOAD = 100 (stale)</text>
+        <rect x="586" y="174" width="206" height="64" rx="3" fill="#C51F2A"/>
+        <text x="689" y="212" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="15" font-weight="800">5. STORE = 101 ✗</text>
+
+        <rect x="104" y="282" width="688" height="56" rx="3" fill="#FDF4F4" stroke="#F2C4C7"/>
+        <rect x="104" y="282" width="5" height="56" fill="#C51F2A"/>
+        <text x="450" y="316" text-anchor="middle" fill="#C51F2A" font-family="Inter" font-size="17.5" font-weight="800">Expected 102 · Actual 101 → Lost Update Overwrite (MaxCS = 6)</text>
+      </svg>
+    </div>
+
+    <div id="raceViewSafe" style="display:none;flex:1;align-items:center;">
+      <svg viewBox="0 0 800 355" width="100%" height="350" fill="none">
+        <text x="6" y="24" fill="#5F6B7A" font-family="JetBrains Mono" font-size="13" font-weight="700">TIME →</text>
+        <line x1="72" y1="20" x2="792" y2="20" stroke="#D8E0EA" stroke-dasharray="4 4"/>
+        <text x="6" y="98" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="800">Proc A</text>
+        <rect x="104" y="60" width="120" height="64" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.5"/>
+        <text x="164" y="98" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14.5" font-weight="800">P(S) 1→0</text>
+        <rect x="236" y="60" width="190" height="64" rx="3" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.5"/>
+        <text x="331" y="98" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="15" font-weight="700">100 → 101</text>
+        <rect x="438" y="60" width="120" height="64" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.5"/>
+        <text x="498" y="98" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14.5" font-weight="800">V(S) 0→1</text>
+
+        <text x="6" y="212" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="800">Proc B</text>
+        <rect x="164" y="174" width="276" height="64" rx="3" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="5 4"/>
+        <text x="302" y="212" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="14.5">Blocked safely at P(S)...</text>
+        <path d="M498 124 V174" stroke="#157347" stroke-width="2.4" class="anim-flow"/>
+        <rect x="494" y="174" width="186" height="64" rx="3" fill="#157347"/>
+        <text x="587" y="212" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="15" font-weight="800">101 → 102 ✓</text>
+        <rect x="692" y="174" width="100" height="64" rx="3" fill="#F2FAF5" stroke="#157347"/>
+        <text x="742" y="212" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14.5" font-weight="800">V(S)</text>
+
+        <rect x="104" y="282" width="688" height="56" rx="3" fill="#F2FAF5" stroke="#B7E1C8"/>
+        <rect x="104" y="282" width="5" height="56" fill="#157347"/>
+        <text x="450" y="316" text-anchor="middle" fill="#157347" font-family="Inter" font-size="17.5" font-weight="800">Expected 102 · Actual 102 → MaxCS = 1 · 100% Integrity</text>
+      </svg>
+    </div>
+
+    <div class="spec-strip" style="grid-template-columns:repeat(3,1fr);">
+      <div class="spec-cell"><span class="spec-k">Mutual Exclusion</span><span class="spec-v">MaxCS = 1</span></div>
+      <div class="spec-cell"><span class="spec-k">Binary Semaphore</span><span class="spec-v">init = 1</span></div>
+      <div class="spec-cell"><span class="spec-k">Run Command</span><span class="spec-v">make demo-race</span></div>
+    </div>
+  </div>
+
+  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;gap:22px;">
+    <div class="code-sheet">
+      <div class="code-bar"><span>NetBSD 11.0 $ ./bin/demo_race --procs 6 --iters 15000</span><span>Expected: 90,000</span></div>
+      <pre class="code-pre" style="font-size:13.8px;line-height:1.68;">Mode / Backend          | Actual |   Lost | MaxCS |   Time | Status
+------------------------+--------+--------+-------+--------+---------
+<span class="erc">UNSAFE (No Semaphore)   |  15000 |  75000 |     6 |  7.57ms| CORRUPT!</span>
+<span class="okc">System V (semget/semop) |  90000 |      0 |     1 | 41.39ms| PASS</span>
+<span class="okc">POSIX Named (sem_open)  |  90000 |      0 |     1 | 15.25ms| PASS</span>
+<span class="okc">POSIX Unnamed (init 1)  |  90000 |      0 |     1 | 14.60ms| PASS</span></pre>
+    </div>
+
+    <div class="note-bar danger">
+      <strong>Why are updates lost?</strong> Incrementing <code class="mono">counter++</code> is a non-atomic 3-step sequence (LOAD → ADD → STORE). OS preemption mid-update causes processes to read stale values and overwrite each other.
+    </div>
+
+    <div class="note-bar ok">
+      <strong>Protected result:</strong> All 3 Semaphore backends enforce <code class="mono">MaxCS = 1</code>, preserving <strong>90,000 / 90,000</strong> updates (POSIX is ~<strong>2.8×</strong> faster than System V).
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Toggle between No Lock and With Semaphore to illustrate the Race Condition, then compare with the real NetBSD 11.0 output from make demo-race.</aside>
+</section>
+
+<section class="slide" data-title="Unified ipc_sem_t API & Comparison of 3 Semaphore Standards on NetBSD">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Unified ipc_sem_t API &amp; Comparison of 3 Semaphore Standards on NetBSD</h2>
+          <div class="slide-sub" data-editable>Abstracting System V, POSIX Named, and POSIX Unnamed behind one C11 API — switchable at runtime via --backend.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Core Design</div>
+    </header>
+    <main class="vku-body">
+
+<div style="display:flex;flex-direction:column;gap:28px;">
+  <div class="reveal d2">
+    <table class="acad-table">
+      <thead>
+        <tr>
+          <th>Backend Mechanism</th>
+          <th>Standard API (NetBSD)</th>
+          <th>Fast-Path (ns/op)</th>
+          <th>Kernel CPU</th>
+          <th>Batch &amp; Wait-0</th>
+          <th>SIGKILL Recovery</th>
+          <th>IPC Sharing Scope</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:var(--vku-red);">System V</strong></td>
+          <td class="mono">semget / semop / semctl</td>
+          <td class="mono">468.7 ns (2.13 M/s)</td>
+          <td class="mono" style="color:var(--danger);font-weight:700;">14.1 ms</td>
+          <td style="color:var(--ok);font-weight:700;">Yes (<code class="mono">nsops&gt;1</code>, <code class="mono">op=0</code>)</td>
+          <td class="mono" style="color:var(--ok);font-weight:700;">SEM_UNDO</td>
+          <td class="mono">ftok() / key_t</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#1B7F74;">POSIX Named</strong></td>
+          <td class="mono">sem_open / sem_wait / post</td>
+          <td class="mono">170.5 ns (5.86 M/s)</td>
+          <td class="mono" style="color:var(--ok);font-weight:700;">5.1 ms</td>
+          <td style="color:var(--muted);">No</td>
+          <td style="color:var(--muted);">No</td>
+          <td class="mono">Name /ltht_sem_*</td>
+        </tr>
+        <tr class="row-focus">
+          <td><strong style="color:var(--vku-navy);">POSIX Unnamed</strong></td>
+          <td class="mono" style="color:var(--vku-navy);font-weight:800;">sem_init(pshared=1)</td>
+          <td class="mono" style="color:var(--vku-navy);font-weight:800;">164.5 ns (6.08 M/s)</td>
+          <td class="mono" style="color:var(--ok);font-weight:800;">4.9 ms</td>
+          <td style="color:var(--muted);">No</td>
+          <td style="color:var(--muted);">No</td>
+          <td class="mono">/var/shm + mmap</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cols-2 reveal d3" style="align-items:stretch;">
+    <div class="code-sheet">
+      <div class="code-bar"><span>include/ipc_sem.h</span><span>Unified C11 Polymorphic API</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="kw">typedef struct</span> {
+    ipc_backend_t backend;
+    <span class="kw">union</span> { sysv_sem_t sysv; posix_named_sem_t pnamed;
+            posix_unnamed_sem_t punnamed; } impl;
+} ipc_sem_t;
+
+ipc_sem_t *ipc_sem_create(backend, name, init_val);
+<span class="kw">int</span> ipc_sem_wait(s);  <span class="kw">int</span> ipc_sem_post(s);  <span class="kw">void</span> ipc_sem_destroy(s);</pre>
+    </div>
+
+    <div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+      <div class="note-bar">
+        <strong>NetBSD 11.0 vs. Linux Portability (<code class="mono">common.c</code> &amp; <code class="mono">Makefile</code>):</strong><br/>
+        Compiles identically on <code class="mono">bmake</code> &amp; <code class="mono">gmake</code> (<code class="mono">-Wpedantic -Wconversion -Werror</code>); auto-detects <code class="mono">/var/shm</code> (NetBSD) vs. <code class="mono">/dev/shm</code> (Linux).
+      </div>
+      <div class="spec-strip" style="grid-template-columns:1fr;">
+        <div class="spec-cell"><span class="spec-k">Signal-safe EINTR retry loop</span><span class="spec-v">while (ipc_sem_wait(s) == -1 &amp;&amp; errno == EINTR)</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Explain how ipc_sem_t unifies all 3 semaphore backends via a tagged union, summarize the comparison table, and highlight NetBSD portability (bmake, /var/shm, EINTR handling).</aside>
+</section>
+
+<section class="slide" data-title="System Safety: SIGKILL Crash Recovery with System V SEM_UNDO">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>System Safety: SIGKILL Crash Recovery with System V SEM_UNDO</h2>
+          <div class="slide-sub" data-editable>Proving the decisive safety difference between POSIX and System V when a lock-holding process is killed abruptly (kill -9).</div>
+        </div>
+      </div>
+      <div class="vku-section-label">System Safety</div>
+    </header>
+    <main class="vku-body">
+
+<div style="display:flex;flex-direction:column;gap:34px;">
+  <div class="reveal d2">
+    <table class="acad-table">
+      <thead>
+        <tr>
+          <th>Semaphore Configuration (demo_crash_undo)</th>
+          <th>semval Before kill -9</th>
+          <th>semval After kill -9</th>
+          <th>Next Process</th>
+          <th>Observed Result (NetBSD 11.0)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:var(--ink);">1. POSIX Named Semaphore</strong></td>
+          <td class="mono">0 (locked)</td>
+          <td class="mono" style="color:var(--danger);font-weight:800;">0 (stuck forever)</td>
+          <td class="mono">sem_timedwait()</td>
+          <td class="mono" style="color:var(--danger);font-weight:800;">DEADLOCKED (ETIMEDOUT)</td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--ink);">2. System V (without SEM_UNDO)</strong></td>
+          <td class="mono">0 (locked)</td>
+          <td class="mono" style="color:var(--danger);font-weight:800;">0 (stuck forever)</td>
+          <td class="mono">sysv_timedwait()</td>
+          <td class="mono" style="color:var(--danger);font-weight:800;">DEADLOCKED (ETIMEDOUT)</td>
+        </tr>
+        <tr class="row-focus">
+          <td><strong style="color:var(--ok);">3. System V + SEM_UNDO Flag</strong></td>
+          <td class="mono">0 (locked)</td>
+          <td class="mono" style="color:var(--ok);font-weight:800;">1 (Auto-restored!)</td>
+          <td class="mono" style="color:var(--ok);font-weight:800;">Acquired (0.00 ms)</td>
+          <td class="mono" style="color:var(--ok);font-weight:800;">AUTO-RECOVERED ✓</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cols-2 reveal d3" style="align-items:stretch;">
+    <div class="note-bar danger">
+      <strong>Why can't signal handlers catch <code class="mono">SIGKILL</code>?</strong><br/>
+      <code class="mono">SIGKILL (-9)</code> terminates the process immediately inside the kernel without running any userspace cleanup or <code class="mono">sem_post()</code>. Consequently, POSIX locks remain permanently stuck at <code class="mono">0</code>.
+    </div>
+
+    <div class="note-bar ok">
+      <strong><code class="mono">SEM_UNDO</code> in the NetBSD Kernel (<code class="mono">make demo-crash</code>):</strong><br/>
+      The kernel records a per-process <code class="mono">semadj</code> adjustment value. When the holder crashes, kernel routine <code class="mono">semexit()</code> automatically applies <code class="mono">+1</code> to restore the lock in <strong>0.00 ms</strong>.
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Transition directly from the SIGKILL column on Slide 4: run demo_crash_undo on NetBSD 11.0 to prove POSIX deadlocks permanently whereas System V SEM_UNDO auto-recovers via kernel semexit().</aside>
+</section>
+
+<section class="slide" data-title="POSIX Named & Unnamed Semaphore Implementation on NetBSD 11.0">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>POSIX Named &amp; Unnamed Semaphore Implementation on NetBSD 11.0</h2>
+          <div class="slide-sub" data-editable>Comparing both POSIX mechanisms in src/core/posix_sem.c — linked with -lrt via NetBSD's kernel _ksem subsystem.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">POSIX Core</div>
+    </header>
+    <main class="vku-body">
+
+<div class="cols-2" style="align-items:stretch;">
+  <div class="reveal d2" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div class="rule-top-ok">
+      <div class="mono" style="font-size:13px;font-weight:800;color:#1B7F74;">1. POSIX NAMED SEMAPHORE</div>
+      <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">Shared via global namespace (<code class="mono">sem_open</code>)</div>
+    </div>
+
+    <div class="code-sheet ok">
+      <div class="code-bar"><span>src/core/posix_sem.c</span><span>No fork() required</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="cm">/* Create fresh — unlink any stale name first */</span>
+sem_unlink(<span class="nm">"/ltht_sem_demo"</span>);
+sem_t *s = sem_open(<span class="nm">"/ltht_sem_demo"</span>,
+                    O_CREAT | O_EXCL, <span class="nm">0666</span>, init_val);
+
+<span class="cm">/* Unrelated processes attach by matching name */</span>
+sem_t *c = sem_open(<span class="nm">"/ltht_sem_demo"</span>, <span class="nm">0</span>);
+
+<span class="cm">/* Close descriptor &amp; remove from namespace */</span>
+sem_close(s);  sem_unlink(<span class="nm">"/ltht_sem_demo"</span>);</pre>
+    </div>
+
+    <div class="note-bar ok">
+      <strong>Advantage:</strong> Simplest API, works across unrelated processes without <code class="mono">fork()</code>; achieves <strong>5.86 M ops/s</strong> (170.5 ns/op) on NetBSD 11.0.
+    </div>
+  </div>
+
+  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div class="rule-top-navy">
+      <div class="mono" style="font-size:13px;font-weight:800;color:var(--vku-navy);">2. POSIX UNNAMED SEMAPHORE (PSHARED = 1)</div>
+      <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">Embedding <code class="mono">sem_t</code> directly in Shared Memory</div>
+    </div>
+
+    <div class="code-sheet">
+      <div class="code-bar"><span>src/core/posix_sem.c</span><span>/var/shm + mmap</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="cm">/* Step 1: Allocate shared memory in /var/shm */</span>
+<span class="kw">int</span> fd = shm_open(name, O_CREAT|O_EXCL|O_RDWR, <span class="nm">0666</span>);
+ftruncate(fd, <span class="kw">sizeof</span>(sem_t));
+sem_t *s = mmap(NULL, <span class="kw">sizeof</span>(sem_t),
+                PROT_READ|PROT_WRITE, MAP_SHARED, fd, <span class="nm">0</span>);
+
+<span class="cm">/* Step 2: Initialize with pshared = 1 (multi-proc) */</span>
+sem_init(s, <span class="nm">1</span>, init_val);
+<span class="cm">/* Destroy: sem_destroy(s) → munmap() → shm_unlink() */</span></pre>
+    </div>
+
+    <div class="note-bar">
+      <strong>NetBSD Note:</strong> <code class="mono">sem_timedwait()</code> requires an absolute <code class="mono">CLOCK_REALTIME</code> timestamp; unified inside <code class="mono">sem_timedwait_ms_impl()</code> with strict <code class="mono">NULL</code> checks.
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Walk through src/core/posix_sem.c: contrast lifecycle management between POSIX Named (sem_open/sem_unlink) and POSIX Unnamed (placing sem_t inside shm_open + mmap with pshared=1).</aside>
+</section>
+
+<section class="slide" data-title="Problem 1: Producer–Consumer & Poison Pill Shutdown">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Problem 1: Producer–Consumer &amp; Poison Pill Shutdown</h2>
+          <div class="slide-sub" data-editable>Coordinating 3 Semaphores (empty, full, mutex) on a shared ring buffer — 100% end-to-end verified via Sum &amp; XOR.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Classic Problems</div>
+    </header>
+    <main class="vku-body">
+
+<div style="display:flex;flex-direction:column;gap:34px;">
+  <div class="reveal d2">
+    <svg viewBox="0 0 1740 420" width="100%" height="415" fill="none">
+      <rect x="10" y="64" width="286" height="114" rx="4" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.8"/>
+      <text x="153" y="114" text-anchor="middle" fill="#1E3A7B" font-family="Inter" font-size="22" font-weight="800">Producers ×2</text>
+      <text x="153" y="148" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="15">wait(empty) → push</text>
+
+      <rect x="10" y="232" width="286" height="114" rx="4" fill="#FFF9F0" stroke="#F2911B" stroke-width="1.8"/>
+      <text x="153" y="282" text-anchor="middle" fill="#B45309" font-family="Inter" font-size="22" font-weight="800">Poison Pill (-1)</text>
+      <text x="153" y="316" text-anchor="middle" fill="#5F6B7A" font-family="Inter" font-size="15.5">Graceful Consumer shutdown</text>
+
+      <path d="M296 121 H420" stroke="#1E3A7B" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="420,113 436,121 420,129" fill="#1E3A7B"/>
+      <path d="M296 289 H420" stroke="#F2911B" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="420,281 436,289 420,297" fill="#F2911B"/>
+
+      <rect x="444" y="20" width="852" height="378" rx="4" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.8"/>
+      <text x="870" y="66" text-anchor="middle" fill="#132654" font-family="Inter" font-size="23" font-weight="800">MAP_SHARED Circular Ring Buffer</text>
+
+      <rect x="480" y="106" width="88" height="104" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="524" y="146" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="13" font-weight="700">HEAD</text>
+      <text x="524" y="182" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="19" font-weight="800">#014</text>
+      <rect x="580" y="106" width="88" height="104" rx="3" fill="#F2FAF5" stroke="#86EFAC"/>
+      <text x="624" y="168" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="19" font-weight="700">#015</text>
+      <rect x="680" y="106" width="88" height="104" rx="3" fill="#F2FAF5" stroke="#86EFAC"/>
+      <text x="724" y="168" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="19" font-weight="700">#016</text>
+      <rect x="780" y="106" width="88" height="104" rx="3" fill="#FFF9F0" stroke="#F2911B" stroke-width="2"/>
+      <text x="824" y="146" text-anchor="middle" fill="#B45309" font-family="JetBrains Mono" font-size="13" font-weight="700">PILL</text>
+      <text x="824" y="182" text-anchor="middle" fill="#B45309" font-family="JetBrains Mono" font-size="19" font-weight="800">-1</text>
+      <rect x="880" y="106" width="88" height="104" rx="3" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="2"/>
+      <text x="924" y="146" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="13" font-weight="700">TAIL</text>
+      <text x="924" y="182" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="19">---</text>
+      <rect x="980" y="106" width="88" height="104" rx="3" fill="#FFFFFF" stroke="#D8E0EA"/>
+      <rect x="1080" y="106" width="88" height="104" rx="3" fill="#FFFFFF" stroke="#D8E0EA"/>
+      <rect x="1180" y="106" width="88" height="104" rx="3" fill="#FFFFFF" stroke="#D8E0EA"/>
+
+      <rect x="480" y="256" width="246" height="102" rx="3" fill="#FFFFFF" stroke="#1E3A7B"/>
+      <rect x="480" y="256" width="246" height="4" fill="#1E3A7B"/>
+      <text x="603" y="302" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="18.5" font-weight="800">empty = N</text>
+      <text x="603" y="334" text-anchor="middle" fill="#5F6B7A" font-family="Inter" font-size="15">Blocks Producer when full</text>
+
+      <rect x="747" y="256" width="246" height="102" rx="3" fill="#FFFFFF" stroke="#64748B"/>
+      <rect x="747" y="256" width="246" height="4" fill="#64748B"/>
+      <text x="870" y="302" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="18.5" font-weight="800">mutex = 1</text>
+      <text x="870" y="334" text-anchor="middle" fill="#5F6B7A" font-family="Inter" font-size="15">Guards head / tail indices</text>
+
+      <rect x="1014" y="256" width="254" height="102" rx="3" fill="#FFFFFF" stroke="#157347"/>
+      <rect x="1014" y="256" width="254" height="4" fill="#157347"/>
+      <text x="1141" y="302" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="18.5" font-weight="800">full = 0</text>
+      <text x="1141" y="334" text-anchor="middle" fill="#5F6B7A" font-family="Inter" font-size="15">Wakes Consumer on data</text>
+
+      <path d="M1296 206 H1424" stroke="#157347" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="1424,198 1440,206 1424,214" fill="#157347"/>
+
+      <rect x="1446" y="126" width="284" height="160" rx="4" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="1588" y="182" text-anchor="middle" fill="#157347" font-family="Inter" font-size="22" font-weight="800">Consumers ×2</text>
+      <text x="1588" y="218" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="15">wait(full) → pop</text>
+      <text x="1588" y="254" text-anchor="middle" fill="#157347" font-family="Inter" font-size="15.5" font-weight="700">Reads -1 → Clean exit ✓</text>
+    </svg>
+  </div>
+
+  <div class="spec-strip reveal d3" style="grid-template-columns:repeat(3,1fr);">
+    <div class="spec-cell"><span class="spec-k">Data Integrity</span><span class="spec-v" style="color:var(--ok);">Sum, XOR &amp; Checksum 100%</span></div>
+    <div class="spec-cell"><span class="spec-k">Deadlock-Free Lock Order</span><span class="spec-v" style="color:var(--warn);">wait(empty/full) → wait(mutex)</span></div>
+    <div class="spec-cell"><span class="spec-k">Run Command</span><span class="spec-v">make demo-prodcons</span></div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Emphasize the strict lock ordering rule wait(empty/full) before wait(mutex) to prevent deadlock, and how Poison Pill (-1) enables clean multi-consumer shutdown.</aside>
+</section>
+
+<section class="slide" data-title="Problem 2: Multi-Process Sleeping Barber (Bounded Resource)">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Problem 2: Multi-Process Sleeping Barber (Bounded Resource)</h2>
+          <div class="slide-sub" data-editable>Coordinating Barber and Customer processes via 3 Semaphores (customers, barbers, mutex) and a K-chair waiting room.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Classic Problems</div>
+    </header>
+    <main class="vku-body">
+
+<div style="display:flex;flex-direction:column;gap:34px;">
+  <div class="reveal d2">
+    <svg viewBox="0 0 1740 390" width="100%" height="385" fill="none">
+      <rect x="10" y="96" width="276" height="150" rx="4" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.8"/>
+      <text x="148" y="152" text-anchor="middle" fill="#1E3A7B" font-family="Inter" font-size="22" font-weight="800">12 Customer Procs</text>
+      <text x="148" y="186" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="15">wait(mutex)</text>
+      <text x="148" y="216" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="14">if (waiting &lt; K)</text>
+
+      <path d="M286 171 H416" stroke="#1E3A7B" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="416,163 432,171 416,179" fill="#1E3A7B"/>
+
+      <rect x="440" y="34" width="600" height="206" rx="4" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.8"/>
+      <text x="740" y="76" text-anchor="middle" fill="#132654" font-family="Inter" font-size="21.5" font-weight="800">Shared Memory Waiting Room (K = 3 chairs)</text>
+      <rect x="488" y="106" width="144" height="96" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="560" y="148" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14">CHAIR 0</text>
+      <text x="560" y="180" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="20" font-weight="800">Cust #04</text>
+      <rect x="668" y="106" width="144" height="96" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="740" y="148" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14">CHAIR 1</text>
+      <text x="740" y="180" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="20" font-weight="800">Cust #05</text>
+      <rect x="848" y="106" width="144" height="96" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="5 4"/>
+      <text x="920" y="148" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="14">CHAIR 2</text>
+      <text x="920" y="180" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="18">Empty</text>
+
+      <path d="M740 240 V296" stroke="#C51F2A" stroke-width="2.4" stroke-dasharray="6 4"/>
+      <rect x="440" y="302" width="600" height="62" rx="3" fill="#FDF4F4" stroke="#F2C4C7"/>
+      <text x="740" y="340" text-anchor="middle" fill="#C51F2A" font-family="Inter" font-size="16.5" font-weight="800">Room full (waiting == K) → post(mutex) &amp; balk immediately</text>
+
+      <path d="M1040 137 H1216" stroke="#157347" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="1216,129 1232,137 1216,145" fill="#157347"/>
+      <text x="1128" y="120" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14" font-weight="700">post(customers)</text>
+
+      <rect x="1240" y="54" width="488" height="186" rx="4" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="1484" y="108" text-anchor="middle" fill="#157347" font-family="Inter" font-size="24" font-weight="800">Barber Process</text>
+      <text x="1484" y="148" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="15">Sleeps at wait(customers) when idle</text>
+      <text x="1484" y="184" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="15" font-weight="800">Signals ready: post(barbers) → Haircut</text>
+      <text x="1484" y="218" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="13.5">Graceful shutdown via shop_closing flag</text>
+    </svg>
+  </div>
+
+  <div class="spec-strip reveal d3" style="grid-template-columns:repeat(3,1fr);">
+    <div class="spec-cell"><span class="spec-k">Verified Invariant</span><span class="spec-v" style="color:var(--ok);">served + balked == total · 0 violations</span></div>
+    <div class="spec-cell"><span class="spec-k">3 Semaphores</span><span class="spec-v">customers=0 · barbers=0 · mutex=1</span></div>
+    <div class="spec-cell"><span class="spec-k">Run Command</span><span class="spec-v">make demo-barber</span></div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Highlight the two-way handshake between Customers and Barber using customers/barbers counting semaphores while mutex protects the shared waiting-chair ring queue.</aside>
+</section>
+
+<section class="slide" data-title="System V Semaphore Implementation & Timeout Handling on NetBSD 11.0">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>System V Semaphore Implementation &amp; Timeout Handling on NetBSD 11.0</h2>
+          <div class="slide-sub" data-editable>Managing multi-semaphore sets in src/core/sysv_sem.c and solving the absence of semtimedop(2) on NetBSD.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">System V Core</div>
+    </header>
+    <main class="vku-body">
+
+<div class="cols-2" style="align-items:stretch;">
+  <div class="reveal d2" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div class="rule-top-red">
+      <div class="mono" style="font-size:13px;font-weight:800;color:var(--vku-red);">1. SYSTEM V ARRAY LIFECYCLE</div>
+      <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">Initialize <code class="mono">nsems</code> Set &amp; Cleanup via <code class="mono">IPC_RMID</code></div>
+    </div>
+
+    <div class="code-sheet">
+      <div class="code-bar"><span>src/core/sysv_sem.c</span><span>ftok · semget · semctl</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="cm">/* Derive deterministic key from path + proj_id */</span>
+key_t key = ipc_make_ftok_key(logical_name);
+<span class="kw">int</span> semid = semget(key, nsems, IPC_CREAT|IPC_EXCL|<span class="nm">0666</span>);
+
+<span class="cm">/* Initialize entire array atomically with SETALL */</span>
+<span class="kw">union</span> sysv_semun arg = { .array = init_vals };
+semctl(semid, <span class="nm">0</span>, SETALL, arg);
+
+<span class="cm">/* Mandatory removal on exit (NetBSD SEMMNI=10) */</span>
+semctl(semid, <span class="nm">0</span>, IPC_RMID);</pre>
+    </div>
+
+    <div class="note-bar danger">
+      <strong>NetBSD Kernel Limit:</strong> NetBSD permits only <strong>10 SysV arrays</strong> by default (<code class="mono">SEMMNI = 10</code>), so every demo executes <code class="mono">IPC_RMID</code> cleanly and verifies via <code class="mono">ipcs -s</code>.
+    </div>
+  </div>
+
+  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+    <div class="rule-top-navy">
+      <div class="mono" style="font-size:13px;font-weight:800;color:var(--vku-navy);">2. WORKAROUND FOR MISSING semtimedop(2) ON NETBSD</div>
+      <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">Portable Wrapper <code class="mono">sysv_semtimedop_portable()</code></div>
+    </div>
+
+    <div class="code-sheet ok">
+      <div class="code-bar"><span>src/core/sysv_sem.c</span><span>Preserves All-or-Nothing</span></div>
+      <pre class="code-pre" style="font-size:13.8px;"><span class="cm">/* Attach IPC_NOWAIT to every op in ops[nops] */</span>
+<span class="kw">for</span> (size_t i = <span class="nm">0</span>; i &lt; nops; i++)
+    nowait_ops[i].sem_flg |= IPC_NOWAIT;
+
+<span class="kw">while</span> (semop(semid, nowait_ops, nops) == -<span class="nm">1</span>) {
+    <span class="kw">if</span> (errno != EAGAIN) <span class="kw">return</span> -<span class="nm">1</span>;
+    <span class="kw">if</span> (ipc_now_ns() &gt;= deadline_ns) {
+        errno = ETIMEDOUT; <span class="kw">return</span> -<span class="nm">1</span>;
+    }
+    nanosleep(&amp;backoff, NULL); <span class="cm">// 100µs → 1ms</span>
+}</pre>
+    </div>
+
+    <div class="note-bar ok">
+      <strong>Engineering Value:</strong> Uses native <code class="mono">semtimedop()</code> on Linux; polls <code class="mono">IPC_NOWAIT</code> + <code class="mono">nanosleep</code> backoff on NetBSD while keeping 100% All-or-Nothing atomicity for multi-op batches.
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Present src/core/sysv_sem.c: highlight two key NetBSD systems details — managing the default SEMMNI=10 kernel limit and implementing sysv_semtimedop_portable() when semtimedop(2) is absent.</aside>
+</section>
+
+<section class="slide" data-title="Problem 3: Readers–Writers & Preventing Writer Starvation via Turnstile">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Problem 3: Readers–Writers &amp; Preventing Writer Starvation via Turnstile</h2>
+          <div class="slide-sub" data-editable>Directly comparing Reader-Preference (2 semaphores) vs. Fair Turnstile (3 semaphores) in demo_rw --backend sysv.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Classic Problems</div>
+    </header>
+    <main class="vku-body">
+
+<div class="cols-2" style="align-items:stretch;">
+  <div class="rule-top-red reveal d2" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;">
+      <span style="font-size:23px;font-weight:800;color:var(--vku-red);">2 Semaphores · Reader-Preference</span>
+      <span class="mono" style="font-size:13.5px;font-weight:700;color:var(--vku-red);">Writer Starvation</span>
+    </div>
+    <svg viewBox="0 0 740 360" width="100%" height="360" fill="none">
+      <rect x="4" y="34" width="164" height="60" rx="3" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="1.5"/>
+      <text x="86" y="70" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="15" font-weight="800">R1, R2, R3...</text>
+      <path d="M168 64 H448" stroke="#1E3A7B" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="448,57 462,64 448,71" fill="#1E3A7B"/>
+      <text x="308" y="48" text-anchor="middle" fill="#1E3A7B" font-family="Inter" font-size="14.5" font-weight="700">Continuous overtaking</text>
+
+      <rect x="468" y="30" width="266" height="154" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+      <text x="601" y="92" text-anchor="middle" fill="#111827" font-family="Inter" font-size="21" font-weight="800">Shared Database</text>
+      <text x="601" y="128" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="15" font-weight="700">read_count &gt; 0 nonstop</text>
+
+      <rect x="4" y="210" width="164" height="60" rx="3" fill="#FDF4F4" stroke="#C51F2A" stroke-width="1.8"/>
+      <text x="86" y="246" text-anchor="middle" fill="#C51F2A" font-family="JetBrains Mono" font-size="15.5" font-weight="800">Writer W1</text>
+      <path d="M168 240 H402" stroke="#C51F2A" stroke-width="2.4" stroke-dasharray="6 4"/>
+      <line x1="406" y1="216" x2="406" y2="264" stroke="#C51F2A" stroke-width="4" stroke-linecap="round"/>
+      <rect x="424" y="218" width="214" height="44" rx="3" fill="#FDF4F4" stroke="#F2C4C7"/>
+      <text x="531" y="246" text-anchor="middle" fill="#C51F2A" font-family="JetBrains Mono" font-size="14" font-weight="800">✕ Blocked forever</text>
+
+      <rect x="4" y="298" width="730" height="48" rx="3" fill="#FDF4F4"/>
+      <rect x="4" y="298" width="4" height="48" fill="#C51F2A"/>
+      <text x="372" y="328" text-anchor="middle" fill="#C51F2A" font-family="Inter" font-size="16" font-weight="700">Under heavy concurrent reads, Writers face indefinite starvation.</text>
+    </svg>
+  </div>
+
+  <div class="rule-top-ok col-divider reveal d3" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;">
+      <span style="font-size:23px;font-weight:800;color:var(--ok);">3 Semaphores · Fair Turnstile</span>
+      <span class="mono" style="font-size:13.5px;font-weight:700;color:var(--ok);">0 Torn Reads · Fair</span>
+    </div>
+    <svg viewBox="0 0 740 360" width="100%" height="360" fill="none">
+      <rect x="4" y="34" width="152" height="58" rx="3" fill="#F3F6FB" stroke="#1E3A7B"/>
+      <text x="80" y="68" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="14" font-weight="700">Later Readers</text>
+      <rect x="4" y="156" width="152" height="58" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="80" y="191" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="15.5" font-weight="800">Writer W1</text>
+
+      <path d="M156 63 H226" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 4"/>
+      <path d="M156 185 H226" stroke="#157347" stroke-width="2.6" class="anim-flow"/>
+
+      <rect x="232" y="34" width="158" height="182" rx="4" fill="#FFF9F0" stroke="#F2911B" stroke-width="2"/>
+      <text x="311" y="110" text-anchor="middle" fill="#B45309" font-family="Inter" font-size="21" font-weight="800">Turnstile</text>
+      <text x="311" y="142" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="13.5">FIFO Gate</text>
+
+      <path d="M390 125 H460" stroke="#157347" stroke-width="2.6" class="anim-flow"/>
+      <polygon points="460,118 474,125 460,132" fill="#157347"/>
+
+      <rect x="480" y="34" width="254" height="182" rx="4" fill="#F2FAF5" stroke="#157347" stroke-width="1.8"/>
+      <text x="607" y="110" text-anchor="middle" fill="#111827" font-family="Inter" font-size="21" font-weight="800">Shared Database</text>
+      <text x="607" y="144" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="15" font-weight="800">Exclusive Writer ✓</text>
+
+      <rect x="4" y="298" width="730" height="48" rx="3" fill="#F2FAF5"/>
+      <rect x="4" y="298" width="4" height="48" fill="#157347"/>
+      <text x="372" y="328" text-anchor="middle" fill="#157347" font-family="Inter" font-size="16" font-weight="700">Writer locks Turnstile → later Readers queue behind → 100% fair.</text>
+    </svg>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Explain the roles of mutex, rw_lock, and the turnstile semaphore in eliminating Writer Starvation, backed by an 8-word checksum guaranteeing 0 Torn Reads (--backend sysv).</aside>
+</section>
+
+<section class="slide" data-title="Problem 4: Dining Philosophers — Single semop(nsops=2) Breaks Deadlock">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>Problem 4: Dining Philosophers — Single semop(nsops=2) Breaks Deadlock</h2>
+          <div class="slide-sub" data-editable>Breaking Coffman's Hold &amp; Wait condition using System V's exclusive atomic multi-semaphore operation.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">System V Exclusive</div>
+    </header>
+    <main class="vku-body">
+
+<div class="cols-2" style="align-items:center;">
+  <div class="reveal d2">
+    <svg viewBox="0 0 760 520" width="100%" height="510" fill="none">
+      <circle cx="380" cy="260" r="102" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="2"/>
+      <text x="380" y="250" text-anchor="middle" fill="#132654" font-family="Inter" font-size="20" font-weight="800">SysV Sem Set</text>
+      <text x="380" y="278" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="15">nsems = 5 forks</text>
+
+      <circle cx="380" cy="64"  r="44" fill="#F2FAF5" stroke="#157347" stroke-width="2.4"/>
+      <text x="380" y="61"  text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="17" font-weight="800">P0</text>
+      <text x="380" y="81"  text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="12">EAT</text>
+      <circle cx="576" cy="202" r="44" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+      <text x="576" y="199" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="17" font-weight="800">P1</text>
+      <text x="576" y="219" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12">WAIT</text>
+      <circle cx="502" cy="426" r="44" fill="#F2FAF5" stroke="#157347" stroke-width="2.4"/>
+      <text x="502" y="423" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="17" font-weight="800">P2</text>
+      <text x="502" y="443" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="12">EAT</text>
+      <circle cx="258" cy="426" r="44" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+      <text x="258" y="423" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="17" font-weight="800">P3</text>
+      <text x="258" y="443" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12">WAIT</text>
+      <circle cx="184" cy="202" r="44" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+      <text x="184" y="199" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="17" font-weight="800">P4</text>
+      <text x="184" y="219" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="12">THINK</text>
+
+      <rect x="462" y="106" width="58" height="30" rx="3" fill="#FFF9F0" stroke="#F2911B" stroke-width="1.6"/>
+      <text x="491" y="126" text-anchor="middle" fill="#B45309" font-family="JetBrains Mono" font-size="13" font-weight="800">F0=0</text>
+      <rect x="526" y="302" width="58" height="30" rx="3" fill="#FFF9F0" stroke="#F2911B" stroke-width="1.6"/>
+      <text x="555" y="322" text-anchor="middle" fill="#B45309" font-family="JetBrains Mono" font-size="13" font-weight="800">F2=0</text>
+      <rect x="351" y="438" width="58" height="30" rx="3" fill="#FFF9F0" stroke="#F2911B" stroke-width="1.6"/>
+      <text x="380" y="458" text-anchor="middle" fill="#B45309" font-family="JetBrains Mono" font-size="13" font-weight="800">F3=0</text>
+      <rect x="176" y="302" width="58" height="30" rx="3" fill="#F2FAF5" stroke="#157347" stroke-width="1.6"/>
+      <text x="205" y="322" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="13" font-weight="800">F4=1</text>
+      <rect x="240" y="106" width="58" height="30" rx="3" fill="#FFF9F0" stroke="#F2911B" stroke-width="1.6"/>
+      <text x="269" y="126" text-anchor="middle" fill="#B45309" font-family="JetBrains Mono" font-size="13" font-weight="800">F1=0</text>
+    </svg>
+  </div>
+
+  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line);">
+      <span style="font-size:18px;font-weight:800;color:var(--vku-navy-dk);">Execution Mode</span>
+      <div class="tab-switch" id="philToggle">
+        <button class="tab-btn is-ok" data-pm="atomic">Atomic (nsops=2)</button>
+        <button class="tab-btn" data-pm="deadlock">Naive Deadlock</button>
+      </div>
+    </div>
+
+    <div id="pmAtomic" class="code-sheet ok">
+      <div class="code-bar"><span>System V All-or-Nothing</span><span>0 DEADLOCK</span></div>
+      <pre class="code-pre"><span class="kw">struct</span> sembuf take_both[<span class="nm">2</span>] = {
+  { .sem_num = left,  .sem_op = -<span class="nm">1</span>, .sem_flg = SEM_UNDO },
+  { .sem_num = right, .sem_op = -<span class="nm">1</span>, .sem_flg = SEM_UNDO }
+};
+
+<span class="okc">// NetBSD kernel acquires both forks in 1 atomic syscall</span>
+semop(semid, take_both, <span class="nm">2</span>);</pre>
+    </div>
+
+    <div id="pmDeadlock" class="code-sheet danger" style="display:none;">
+      <div class="code-bar"><span>Sequential Fork Acquisition</span><span>DEADLOCK</span></div>
+      <pre class="code-pre"><span class="cm">// All 5 philosophers grab their left fork first</span>
+sysv_sem_wait(semid, left, <span class="kw">true</span>);
+
+<span class="erc">// Circular wait — nobody releases their fork!</span>
+sysv_sem_timedwait_ms(semid, right, <span class="nm">600</span>, <span class="kw">true</span>);
+<span class="erc">// → 5/5 return ETIMEDOUT proving Deadlock</span></pre>
+    </div>
+
+    <div id="pmMetaAtomic" class="note-bar ok" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;">
+        <span>Hold &amp; Wait Condition</span>
+        <strong style="color:var(--ok);">Completely Broken ✓</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span>5-Process Result (NetBSD)</span>
+        <strong class="mono" style="color:var(--ok);">25/25 meals · 0 collisions · 0 deadlock</strong>
+      </div>
+    </div>
+
+    <div id="pmMetaDeadlock" class="note-bar danger" style="display:none;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;">
+        <span>4 Coffman Conditions</span>
+        <strong style="color:var(--danger);">All 4/4 Satisfied → Circular Wait ✗</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span>NetBSD Verification</span>
+        <strong class="mono" style="color:var(--danger);">5/5 ETIMEDOUT (Deadlock Proven)</strong>
+      </div>
+    </div>
+
+    <div class="spec-strip" style="grid-template-columns:1fr;">
+      <div class="spec-cell"><span class="spec-k">Run Command</span><span class="spec-v">make demo-dining</span></div>
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Switch between Atomic (nsops=2) and Naive Deadlock tabs to contrast System V's kernel-enforced All-or-Nothing transaction against classic Circular Wait.</aside>
+</section>
+
+<section class="slide" data-title="System V Exclusive Feature: Wait-For-Zero (sem_op == 0)">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>System V Exclusive Feature: Wait-For-Zero (sem_op == 0)</h2>
+          <div class="slide-sub" data-editable>Multi-process startup barrier unsupported by POSIX Semaphores — kernel tracks the GETZCNT wait queue.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">System V Exclusive</div>
+    </header>
+    <main class="vku-body">
+
+<div class="cols-split-l" style="align-items:center;">
+  <div class="reveal d2">
+    <svg viewBox="0 0 920 430" width="100%" height="425" fill="none">
+      <rect x="8" y="34"  width="210" height="60" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="113" y="70"  text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="700">Worker 1 (-1)</text>
+      <rect x="8" y="128" width="210" height="60" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="113" y="164" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="700">Worker 2 (-1)</text>
+      <rect x="8" y="222" width="210" height="60" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="113" y="258" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="700">Worker 3 (-1)</text>
+      <rect x="8" y="316" width="210" height="60" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="113" y="352" text-anchor="middle" fill="#111827" font-family="JetBrains Mono" font-size="15.5" font-weight="700">Worker 4 (-1)</text>
+
+      <path d="M218 64 H310 M218 158 H310 M218 252 H310 M218 346 H310" stroke="#1E3A7B" stroke-width="2.2" class="anim-flow"/>
+
+      <rect x="316" y="72" width="308" height="270" rx="4" fill="#F3F6FB" stroke="#1E3A7B" stroke-width="2"/>
+      <text x="470" y="122" text-anchor="middle" fill="#1E3A7B" font-family="JetBrains Mono" font-size="14.5" font-weight="800">semval: 4 → 3 → 2 → 1 → 0</text>
+      <text x="470" y="220" text-anchor="middle" fill="#132654" font-family="JetBrains Mono" font-size="78" font-weight="800">0</text>
+      <text x="470" y="274" text-anchor="middle" fill="#1E3A7B" font-family="Inter" font-size="15.5" font-weight="800">Wakes GETZCNT Wait Queue</text>
+      <text x="470" y="308" text-anchor="middle" fill="#5F6B7A" font-family="JetBrains Mono" font-size="13.5">semop(sem_op = 0)</text>
+
+      <path d="M624 207 H686" stroke="#157347" stroke-width="2.8" class="anim-flow"/>
+      <polygon points="686,199 702,207 686,215" fill="#157347"/>
+
+      <rect x="708" y="126" width="202" height="162" rx="4" fill="#F2FAF5" stroke="#157347" stroke-width="2"/>
+      <text x="809" y="186" text-anchor="middle" fill="#157347" font-family="Inter" font-size="22" font-weight="800">Coordinator</text>
+      <text x="809" y="220" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="14.5">Resumes work!</text>
+      <text x="809" y="252" text-anchor="middle" fill="#157347" font-family="JetBrains Mono" font-size="14" font-weight="800">semval == 0 ✓</text>
+    </svg>
+  </div>
+
+  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;gap:22px;">
+    <div class="code-sheet">
+      <div class="code-bar"><span>src/demos/demo_sysv_atomic.c</span><span>sem_op == 0</span></div>
+      <pre class="code-pre" style="font-size:14px;"><span class="cm">/* Initialize semval = N (worker count) */</span>
+sysv_sem_create_private(&amp;bar, <span class="nm">1</span>, NULL, N);
+
+<span class="cm">/* Each worker signals ready via sem_op = -1 */</span>
+sysv_sem_wait(bar.semid, <span class="nm">0</span>, <span class="kw">false</span>);
+
+<span class="cm">/* Coordinator waits until semval reaches 0 */</span>
+sysv_sem_timedwait_zero_ms(bar.semid, <span class="nm">0</span>, <span class="nm">5000</span>);</pre>
+    </div>
+
+    <div class="note-bar">
+      <strong>Why can't POSIX do this?</strong> POSIX <code class="mono">sem_wait()</code> can only decrement by <code class="mono">-1</code> when <code class="mono">val&nbsp;&gt;&nbsp;0</code>. Only System V supports <code class="mono">sem_op&nbsp;==&nbsp;0</code> to wait until a counter hits <code class="mono">0</code> in a single syscall.
+    </div>
+
+    <div class="spec-strip" style="grid-template-columns:1fr;">
+      <div class="spec-cell"><span class="spec-k">Verify Command</span><span class="spec-v">./bin/demo_sysv_atomic --mode barrier</span></div>
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Explain the Wait-For-Zero (sem_op == 0) barrier: Coordinator waits for semval to count down from 4 to 0 as all 4 worker processes finish initialization.</aside>
+</section>
+
+<section class="slide" data-title="NetBSD 11.0 Evaluation: Kernel CPU Overhead & Ring-Buffer IPC">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>NetBSD 11.0 Evaluation: Kernel CPU Overhead &amp; Ring-Buffer IPC</h2>
+          <div class="slide-sub" data-editable>Measured directly via getrusage(RUSAGE_SELF) and CLOCK_MONOTONIC on NetBSD 11.0 (GENERIC) amd64.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Benchmarks &amp; Analysis</div>
+    </header>
+    <main class="vku-body">
+
+<div class="cols-split-l" style="align-items:center;">
+  <div class="reveal d2 chart-plain">
+    <img src="assets/chart_cpu_ring.png" alt="NetBSD 11.0 Kernel CPU getrusage and 2P/2C Ring-Buffer IPC Chart" style="max-height:575px;" />
+    <div class="fig-caption" style="width:100%;">
+      <span><strong>Figure 1.</strong> Kernel CPU time (<code class="mono">getrusage</code>) for 30,000 wait+post pairs and 2P/2C Ring-Buffer throughput.</span>
+      <span class="mono">benchmarks/netbsd_results.csv</span>
+    </div>
+  </div>
+
+  <div class="reveal d3 col-divider" style="display:flex;flex-direction:column;gap:28px;">
+    <div class="rule-top-red">
+      <div class="mono" style="font-size:13px;font-weight:800;color:var(--vku-red);">SYSTEM V (semop)</div>
+      <div class="stat-num" style="color:var(--vku-red);margin-top:8px;">14.1 ms</div>
+      <div class="stat-sub" style="color:var(--ink-2);font-weight:600;">Kernel CPU · 468.7 ns/op (2.13 M/s)</div>
+    </div>
+
+    <div class="rule-top-ok">
+      <div class="mono" style="font-size:13px;font-weight:800;color:#1B7F74;">POSIX NAMED (sem_open)</div>
+      <div class="stat-num" style="color:#1B7F74;margin-top:8px;">5.1 ms</div>
+      <div class="stat-sub" style="color:var(--ink-2);font-weight:600;">Kernel CPU · 170.5 ns/op (5.86 M/s · 2.75×)</div>
+    </div>
+
+    <div class="rule-top-navy">
+      <div class="mono" style="font-size:13px;font-weight:800;color:var(--vku-navy);">POSIX UNNAMED (sem_init pshared=1)</div>
+      <div class="stat-num" style="margin-top:8px;">4.9 ms</div>
+      <div class="stat-sub"><strong style="color:var(--ok);">Fastest (2.85× SysV)</strong> · 164.5 ns/op · 84.5 K msg/s</div>
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Explain the NetBSD 11.0 kernel behavior: POSIX _ksem is significantly lighter than semop(), which validates sembuf arrays, SysV IPC permissions, and SEM_UNDO tables — cutting Kernel CPU nearly 3×.</aside>
+</section>
+
+<section class="slide" data-title="NetBSD 11.0 Evaluation: Fast-Path, Ping-Pong & 2 → 12 Proc Scaling">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>NetBSD 11.0 Evaluation: Fast-Path, Ping-Pong &amp; 2 → 12 Proc Scaling</h2>
+          <div class="slide-sub" data-editable>Measured live via ./bin/demo_bench on a NetBSD 11.0-amd64 VM (VirtualBox 1 vCPU).</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Benchmarks &amp; Analysis</div>
+    </header>
+    <main class="vku-body">
+
+<div style="display:flex;flex-direction:column;gap:28px;">
+  <div class="cols-2 reveal d2" style="gap:36px;align-items:stretch;">
+    <div class="chart-plain" style="justify-content:space-between;">
+      <div style="height:455px;width:100%;display:flex;align-items:center;justify-content:center;">
+        <img src="assets/chart_benchmark.png" alt="NetBSD 11.0 3-Panel Benchmark Chart" style="max-height:455px;max-width:100%;width:auto;" />
+      </div>
+      <div class="fig-caption" style="width:100%;padding-top:10px;border-top:1px solid var(--line-light);">
+        <span><strong>Figure 2.</strong> Fast-Path, Ping-Pong Latency, and 4-Process Contended Mutex.</span>
+        <span class="mono">ipc_semaphore_benchmark.png</span>
+      </div>
+    </div>
+    <div class="chart-plain col-divider" style="justify-content:space-between;">
+      <div style="height:455px;width:100%;display:flex;align-items:center;justify-content:center;">
+        <img src="assets/chart_scaling.png" alt="NetBSD 11.0 Multi-Process Scaling Chart (2 to 12 Procs)" style="max-height:455px;max-width:100%;width:auto;" />
+      </div>
+      <div class="fig-caption" style="width:100%;padding-top:10px;border-top:1px solid var(--line-light);">
+        <span><strong>Figure 3.</strong> Aggregate throughput scaling across 2 → 4 → 8 → 12 competing processes.</span>
+        <span class="mono">ipc_semaphore_scaling.png</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-strip reveal d3" style="grid-template-columns:repeat(3,1fr);">
+    <div class="spec-cell"><span class="spec-k">Fast-Path (Uncontended)</span><span class="spec-v" style="color:var(--ok);">POSIX 5.86–6.08 M/s (2.85× SysV)</span></div>
+    <div class="spec-cell"><span class="spec-k">Contention (2 → 12 Procs)</span><span class="spec-v">POSIX ~5.7–6.2 M/s vs SysV ~2.2 M/s</span></div>
+    <div class="spec-cell"><span class="spec-k">Ping-Pong (1 vCPU VM)</span><span class="spec-v" style="color:var(--warn);">~9.2–10.1 µs (forced context switch)</span></div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Highlight 2 clear findings from the NetBSD plots: POSIX sustains 2.6–2.85× higher throughput than System V from 2 to 12 processes, while Ping-Pong stays similar (~9–10 µs) due to mandatory context switches on a 1 vCPU VM.</aside>
+</section>
+
+<section class="slide" data-title="10/10 Verification, Selection Guidelines & Live Demo on NetBSD 11.0">
+  <div class="vku-ribbon"><span class="r-red"></span><span class="r-gold"></span><span class="r-navy"></span></div>
+  <div class="slide-frame">
+    <header class="vku-header reveal d1">
+      <div class="vku-header-left">
+        <img class="vku-header-logo" src="assets/vku_logo.svg" alt="VKU" />
+        <div class="vku-header-sep"></div>
+        <div class="vku-title-block">
+          <h2 class="slide-h2" data-editable>10/10 Verification, Selection Guidelines &amp; Live Demo on NetBSD 11.0</h2>
+          <div class="slide-sub" data-editable>Clean build with -Wpedantic -Wconversion -Werror (0 warnings), 10/10 automated tests PASS, and 0 leaks in ipcs -s.</div>
+        </div>
+      </div>
+      <div class="vku-section-label">Conclusion</div>
+    </header>
+    <main class="vku-body">
+
+<div style="display:flex;flex-direction:column;justify-content:space-between;gap:30px;">
+  <div class="cols-3 reveal d2">
+    <div class="rule-top-red">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <span style="font-size:22px;font-weight:800;color:var(--ink);">Choose System V</span>
+        <span class="mono" style="font-size:13.5px;font-weight:800;color:var(--vku-red);">SEM_UNDO</span>
+      </div>
+      <p style="font-size:15.5px;color:var(--muted);margin-top:10px;line-height:1.5;">
+        When you require kernel crash recovery after <code class="mono">SIGKILL</code> (<code class="mono">semexit</code>), atomic multi-op <code class="mono">nsops &gt; 1</code>, or <code class="mono">Wait-For-Zero</code>.
+      </p>
+    </div>
+
+    <div class="rule-top-ok col-divider">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <span style="font-size:22px;font-weight:800;color:var(--ink);">Choose POSIX Named</span>
+        <span class="mono" style="font-size:13.5px;font-weight:800;color:#1B7F74;">170.5 ns</span>
+      </div>
+      <p style="font-size:15.5px;color:var(--muted);margin-top:10px;line-height:1.5;">
+        When unrelated processes synchronize by name (<code class="mono">sem_open</code>) — <strong>2.75×</strong> faster than SysV and free from the <code class="mono">SEMMNI=10</code> limit.
+      </p>
+    </div>
+
+    <div class="rule-top-navy col-divider">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <span style="font-size:22px;font-weight:800;color:var(--vku-navy);">Choose POSIX Unnamed</span>
+        <span class="mono" style="font-size:13.5px;font-weight:800;color:var(--vku-navy);">164.5 ns</span>
+      </div>
+      <p style="font-size:15.5px;color:var(--ink-2);margin-top:10px;line-height:1.5;">
+        When processes already share an <code class="mono">mmap</code> region (e.g., Ring Buffer) — embed <code class="mono">sem_t</code> directly for peak performance (<strong>2.85×</strong>).
+      </p>
+    </div>
+  </div>
+
+  <div class="spec-strip reveal d2" style="grid-template-columns:repeat(4,1fr);">
+    <div class="spec-cell" style="flex-direction:column;align-items:flex-start;gap:4px;">
+      <span class="mono" style="font-size:16px;font-weight:800;color:var(--ok);">$ make test</span>
+      <span style="font-size:14px;color:var(--muted);">Run 10/10 Core Tests on NetBSD</span>
+    </div>
+    <div class="spec-cell" style="flex-direction:column;align-items:flex-start;gap:4px;">
+      <span class="mono" style="font-size:16px;font-weight:800;color:var(--vku-navy);">$ make demo-race</span>
+      <span style="font-size:14px;color:var(--muted);">Prove 83.3% Lost Updates vs. 0%</span>
+    </div>
+    <div class="spec-cell" style="flex-direction:column;align-items:flex-start;gap:4px;">
+      <span class="mono" style="font-size:16px;font-weight:800;color:var(--vku-red);">$ make demo-crash</span>
+      <span style="font-size:14px;color:var(--muted);">Verify SIGKILL &amp; SEM_UNDO</span>
+    </div>
+    <div class="spec-cell" style="flex-direction:column;align-items:flex-start;gap:4px;">
+      <span class="mono" style="font-size:16px;font-weight:800;color:var(--vku-navy);">$ make bench &amp;&amp; ipcs -s</span>
+      <span style="font-size:14px;color:var(--muted);">Benchmark 3 Backends &amp; 0 Leaks</span>
+    </div>
+  </div>
+
+  <div class="reveal d3" style="display:flex;justify-content:space-between;align-items:center;padding:28px 36px;background:var(--vku-tint);border-left:6px solid var(--vku-navy);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);">
+    <div style="display:flex;align-items:center;gap:26px;">
+      <img src="assets/vku_logo_full.svg" alt="VKU Logo" style="height:74px;width:auto;display:block;" />
+      <div style="border-left:1.5px solid var(--line);padding-left:24px;">
+        <div style="font-size:26px;font-weight:800;color:var(--vku-navy-dk);">Thank You for Your Attention!</div>
+        <div style="font-size:16px;color:var(--muted);margin-top:4px;">Ready for Live NetBSD 11.0-amd64 Demonstration &amp; Q&amp;A</div>
+      </div>
+    </div>
+    <div class="mono" style="font-size:16.5px;font-weight:800;color:var(--vku-navy);">github.com/baonhq1406/SemIPC</div>
+  </div>
+</div>
+    </main>
+    <footer class="vku-footer">
+      <span>Systems Programming · Topic #20: Implement and Demo for Semaphores in IPC</span>
+      <span class="vku-footer-right"><span class="vku-footer-dot"></span>Vietnam – Korea University of ICT (VKU)</span>
+    </footer>
+  </div>
+  <aside class="slide-notes">Summarize practical selection criteria for the 3 Semaphore standards on NetBSD 11.0, run make test && ipcs -s to confirm 10/10 PASS and 0 leaks, and thank the panel.</aside>
+</section>
+  </main>
+
+  <div class="notes-drawer" id="notesDrawer">
+    <div class="notes-head">Speaker Notes (Press N to close)</div>
+    <div id="notesBody"></div>
+  </div>
+
+  <nav class="deck-controls" aria-label="Slide navigation">
+    <div class="ctrl-bar">
+      <button class="ctrl-btn" id="btnPrev" type="button">← Prev</button>
+      <button class="ctrl-btn" id="btnNext" type="button">Next →</button>
+      <span class="ctrl-div"></span>
+      <button class="ctrl-btn" id="btnFx" type="button">FX: Slide</button>
+      <button class="ctrl-btn" id="btnNotes" type="button">Notes</button>
+      <button class="ctrl-btn" id="btnGrid" type="button">Overview</button>
+    </div>
+  </nav>
+
+  <div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true">
+    <div class="overview-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:20px;font-weight:800;color:var(--vku-navy-dk);">Presentation Overview · Semaphores in IPC (NetBSD 11.0)</div>
+          <div style="font-size:13.5px;color:var(--muted);margin-top:2px;">Click a slide to jump · ← → navigate · N notes · E edit text · Esc close</div>
+        </div>
+        <button class="act-btn" id="btnCloseOv" type="button">Close</button>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+  </div>
+
+  <script>
+class VkuDeck {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.stage = document.getElementById('deckStage');
+        this.progress = document.getElementById('topProgress');
+        this.ovModal = document.getElementById('overviewModal');
+        this.ovGrid = document.getElementById('overviewGrid');
+        this.notesDrawer = document.getElementById('notesDrawer');
+        this.notesBody = document.getElementById('notesBody');
+        this.fxModes = ['slide', 'zoom', 'fade'];
+        this.fxIdx = 0;
+        this.current = -1;
+        this.editMode = false;
+
+        this.setupStageScale();
+        this.setupControls();
+        this.setupKeyboard();
+        this.setupTouchAndWheel();
+        this.setupInteractiveWidgets();
+        this.setupInlineEdit();
+        this.buildOverview();
+
+        const hashNum = parseInt((location.hash || '').replace('#', ''), 10);
+        this.go(Number.isFinite(hashNum) && hashNum >= 1 ? hashNum - 1 : 0, 1);
+    }
+
+    setupStageScale() {
+        const scale = () => {
+            const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * factor) / 2;
+            const y = (window.innerHeight - 1080 * factor) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+
+    go(index, dirOverride) {
+        const nextIdx = Math.max(0, Math.min(index, this.slides.length - 1));
+        if (nextIdx === this.current) return;
+        const prevIdx = this.current;
+        const dir = dirOverride || (nextIdx > prevIdx ? 1 : -1);
+
+        this.slides.forEach((s, i) => {
+            s.classList.remove('from-right', 'from-left', 'to-left', 'to-right');
+            if (i === prevIdx) {
+                s.classList.remove('active', 'visible');
+                s.classList.add(dir > 0 ? 'to-left' : 'to-right');
+            } else if (i !== nextIdx) {
+                s.classList.remove('active', 'visible');
+            }
+        });
+
+        const target = this.slides[nextIdx];
+        if (prevIdx >= 0) {
+            target.classList.add(dir > 0 ? 'from-right' : 'from-left');
+            void target.offsetWidth;
+        }
+        target.classList.add('active', 'visible');
+        this.current = nextIdx;
+
+        const pct = ((this.current + 1) / this.slides.length) * 100;
+        this.progress.style.width = `${pct}%`;
+        history.replaceState(null, '', `#${this.current + 1}`);
+        this.updateOverviewActive();
+        this.updateNotes(target);
+    }
+
+    updateNotes(slideEl) {
+        const aside = slideEl.querySelector('.slide-notes');
+        this.notesBody.textContent = aside ? aside.textContent.trim() : 'No speaker notes for this slide.';
+    }
+
+    next() { this.go(this.current + 1, 1); }
+    prev() { this.go(this.current - 1, -1); }
+
+    setupControls() {
+        document.getElementById('btnPrev').addEventListener('click', () => this.prev());
+        document.getElementById('btnNext').addEventListener('click', () => this.next());
+        document.getElementById('btnGrid').addEventListener('click', () => this.toggleOverview());
+        document.getElementById('btnCloseOv').addEventListener('click', () => this.toggleOverview(false));
+        document.getElementById('btnNotes').addEventListener('click', () => this.toggleNotes());
+        document.getElementById('btnFx').addEventListener('click', (e) => {
+            this.fxIdx = (this.fxIdx + 1) % this.fxModes.length;
+            const mode = this.fxModes[this.fxIdx];
+            document.body.dataset.fx = mode;
+            e.currentTarget.textContent = 'FX: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+        });
+        this.ovModal.addEventListener('click', (e) => {
+            if (e.target === this.ovModal) this.toggleOverview(false);
+        });
+    }
+
+    setupKeyboard() {
+        window.addEventListener('keydown', (e) => {
+            if (this.editMode && e.target.isContentEditable) {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); this.saveEdits(); }
+                if (e.key === 'Escape') this.toggleEdit();
+                return;
+            }
+            if (e.key === 'Escape') { this.toggleOverview(false); this.toggleNotes(false); return; }
+            if (e.key.toLowerCase() === 'g') { e.preventDefault(); this.toggleOverview(); return; }
+            if (e.key.toLowerCase() === 'n') { e.preventDefault(); this.toggleNotes(); return; }
+            if (e.key.toLowerCase() === 'e') { e.preventDefault(); this.toggleEdit(); return; }
+            if (this.ovModal.classList.contains('open')) return;
+            if (['ArrowRight', ' ', 'PageDown', 'ArrowDown'].includes(e.key)) { e.preventDefault(); this.next(); }
+            else if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(e.key)) { e.preventDefault(); this.prev(); }
+            else if (e.key === 'Home') this.go(0, -1);
+            else if (e.key === 'End') this.go(this.slides.length - 1, 1);
+        });
+    }
+
+    setupTouchAndWheel() {
+        let lock = false;
+        window.addEventListener('wheel', (e) => {
+            if (this.ovModal.classList.contains('open') || lock) return;
+            if (Math.abs(e.deltaY) < 28 && Math.abs(e.deltaX) < 28) return;
+            lock = true;
+            if (e.deltaY > 0 || e.deltaX > 0) this.next(); else this.prev();
+            setTimeout(() => { lock = false; }, 420);
+        }, { passive: true });
+        let sx = 0;
+        window.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+        window.addEventListener('touchend', (e) => {
+            const dx = e.changedTouches[0].clientX - sx;
+            if (Math.abs(dx) > 55) { if (dx < 0) this.next(); else this.prev(); }
+        }, { passive: true });
+    }
+
+    setupInteractiveWidgets() {
+        const rWrap = document.getElementById('raceToggle');
+        if (rWrap) {
+            rWrap.querySelectorAll('button').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const safe = btn.dataset.race === 'safe';
+                    rWrap.querySelectorAll('button').forEach((b) => b.classList.remove('is-danger', 'is-ok'));
+                    btn.classList.add(safe ? 'is-ok' : 'is-danger');
+                    document.getElementById('raceViewUnsafe').style.display = safe ? 'none' : 'flex';
+                    document.getElementById('raceViewSafe').style.display = safe ? 'flex' : 'none';
+                });
+            });
+        }
+        const pWrap = document.getElementById('philToggle');
+        if (pWrap) {
+            pWrap.querySelectorAll('button').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const isAtomic = btn.dataset.pm === 'atomic';
+                    pWrap.querySelectorAll('button').forEach((b) => b.classList.remove('is-danger', 'is-ok'));
+                    btn.classList.add(isAtomic ? 'is-ok' : 'is-danger');
+                    document.getElementById('pmAtomic').style.display = isAtomic ? 'block' : 'none';
+                    document.getElementById('pmDeadlock').style.display = isAtomic ? 'none' : 'block';
+                    document.getElementById('pmMetaAtomic').style.display = isAtomic ? 'flex' : 'none';
+                    document.getElementById('pmMetaDeadlock').style.display = isAtomic ? 'none' : 'flex';
+                });
+            });
+        }
+    }
+
+    buildOverview() {
+        this.ovGrid.innerHTML = '';
+        this.slides.forEach((s, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ov-item';
+            btn.innerHTML = `<div style="font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.35;">${s.dataset.title || ''}</div>`;
+            btn.addEventListener('click', () => { this.toggleOverview(false); this.go(idx); });
+            this.ovGrid.appendChild(btn);
+        });
+    }
+
+    updateOverviewActive() {
+        Array.from(this.ovGrid.children).forEach((el, idx) => el.classList.toggle('cur', idx === this.current));
+    }
+
+    toggleOverview(force) {
+        const open = typeof force === 'boolean' ? force : !this.ovModal.classList.contains('open');
+        this.ovModal.classList.toggle('open', open);
+    }
+
+    toggleNotes(force) {
+        const open = typeof force === 'boolean' ? force : !this.notesDrawer.classList.contains('open');
+        this.notesDrawer.classList.toggle('open', open);
+    }
+
+    setupInlineEdit() {
+        const hotzone = document.getElementById('editHotzone');
+        const toggle = document.getElementById('editToggle');
+        let hideTimer = null;
+        const show = () => { clearTimeout(hideTimer); toggle.classList.add('show'); };
+        const scheduleHide = () => { hideTimer = setTimeout(() => { if (!this.editMode) toggle.classList.remove('show'); }, 400); };
+        hotzone.addEventListener('mouseenter', show);
+        hotzone.addEventListener('mouseleave', scheduleHide);
+        toggle.addEventListener('mouseenter', show);
+        toggle.addEventListener('mouseleave', scheduleHide);
+        hotzone.addEventListener('click', () => this.toggleEdit());
+        toggle.addEventListener('click', () => this.toggleEdit());
+    }
+
+    toggleEdit() {
+        this.editMode = !this.editMode;
+        const toggle = document.getElementById('editToggle');
+        toggle.classList.toggle('active', this.editMode);
+        toggle.textContent = this.editMode ? 'Editing (Ctrl+S)' : 'Edit Text (E)';
+        document.querySelectorAll('[data-editable]').forEach((el) => {
+            el.setAttribute('contenteditable', this.editMode ? 'true' : 'false');
+        });
+        if (!this.editMode) this.saveEdits();
+    }
+
+    saveEdits() {
+        const map = {};
+        document.querySelectorAll('[data-editable]').forEach((el, idx) => { map[idx] = el.innerHTML; });
+        localStorage.setItem('semipc_slides_edits_en_v7', JSON.stringify(map));
+    }
+}
+
+new VkuDeck();
+</script>
+</body>
+</html>

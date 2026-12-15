@@ -155,11 +155,14 @@ static int bench_contended(ipc_backend_t backend, int nprocs, long iters_per_pro
     }
 
     pid_t pids[16] = {0};
+    int spawned = 0;
     for (int p = 0; p < nprocs; p++) {
-        pids[p] = fork();
-        if (pids[p] < 0) {
+        pid_t pid = fork();
+        if (pid < 0) {
             perror("fork contended");
-        } else if (pids[p] == 0) {
+            break;
+        }
+        if (pid == 0) {
             ipc_sem_t *csem = ipc_sem_open_existing(backend, sem_n);
             if (!csem) _exit(2);
             atomic_fetch_add(&shm->ready, 1);
@@ -174,14 +177,23 @@ static int bench_contended(ipc_backend_t backend, int nprocs, long iters_per_pro
             ipc_shm_close(&shm_obj);
             _exit(0);
         }
+        pids[spawned++] = pid;
     }
 
-    while (atomic_load(&shm->ready) < nprocs) ipc_sleep_us(200);
+    if (spawned < nprocs) {
+        atomic_store(&shm->go, 1);
+        for (int p = 0; p < spawned; p++) waitpid(pids[p], NULL, 0);
+        ipc_sem_destroy(sem);
+        ipc_shm_destroy(&shm_obj);
+        return -1;
+    }
+
+    while (atomic_load(&shm->ready) < spawned) ipc_sleep_us(200);
     uint64_t t0 = ipc_now_ns();
     atomic_store(&shm->go, 1);
 
-    for (int p = 0; p < nprocs; p++) {
-        if (pids[p] > 0) waitpid(pids[p], NULL, 0);
+    for (int p = 0; p < spawned; p++) {
+        waitpid(pids[p], NULL, 0);
     }
     uint64_t t1 = ipc_now_ns();
 
@@ -220,7 +232,7 @@ static double bench_ringbuf(ipc_backend_t backend, long msgs_per_prod) {
     }
 
     uint64_t t0 = ipc_now_ns();
-    pid_t pids[4];
+    pid_t pids[4] = {0};
     for (int p = 0; p < 2; p++) {
         pids[p] = fork();
         if (pids[p] < 0) {
@@ -267,7 +279,9 @@ static double bench_ringbuf(ipc_backend_t backend, long msgs_per_prod) {
             _exit(0);
         }
     }
-    for (int i = 0; i < 4; i++) waitpid(pids[i], NULL, 0);
+    for (int i = 0; i < 4; i++) {
+        if (pids[i] > 0) waitpid(pids[i], NULL, 0);
+    }
     uint64_t t1 = ipc_now_ns();
 
     ipc_sem_destroy(se);

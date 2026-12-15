@@ -15,7 +15,7 @@ sem_ipc_project/
 │   ├── common.h                # Thời gian (CLOCK_MONOTONIC), sleep chống EINTR, tạo khóa ftok
 │   ├── sysv_sem.h              # System V Semaphore (semget/semop/semctl, atomic batch, Wait-For-Zero, SEM_UNDO)
 │   ├── posix_sem.h             # POSIX Named (sem_open) & POSIX Unnamed (sem_init pshared=1 + mmap)
-│   └── ipc_sem.h               # Giao diện thống nhất ipc_sem_t cho 3 backend + tiện ích Shared Memory ipc_shm_t
+│   └── ipc_sem.h               # Bộ hàm API dùng chung ipc_sem_t cho 3 backend + tiện ích Shared Memory ipc_shm_t
 ├── src/
 │   ├── core/                   # 4 file lõi (~920 dòng) đóng gói thành build/libsemipc.a
 │   │   ├── common.c
@@ -34,7 +34,7 @@ sem_ipc_project/
 ├── scripts/plot_benchmarks.py  # Vẽ 3 biểu đồ so sánh hiệu năng từ CSV thực đo
 ├── benchmarks/                 # Dữ liệu CSV & 3 biểu đồ PNG thực đo trên NetBSD 11.0-amd64
 ├── docs/                       # Hướng dẫn NetBSD, Kiến trúc & Bộ câu hỏi Q&A bảo vệ
-└── slides/                     # 14 slide báo cáo chuẩn khung VKU (HTML, PDF, PPTX)
+└── slides/                     # 15 slide báo cáo chuẩn khung VKU (HTML, PDF, PPTX)
 ```
 
 ---
@@ -92,4 +92,4 @@ Mọi bài demo hỗ trợ đổi backend linh hoạt qua cờ `--backend sysv |
 - [`docs/NETBSD_GUIDE.md`](docs/NETBSD_GUIDE.md) — Hướng dẫn biên dịch, chạy demo và quản lý IPC (`ipcs -s`, `ipcrm`, `/var/shm`, `SEMMNI`) trên NetBSD 10/11
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Kiến trúc 3 tầng & giải thích ngắn gọn từng file mã nguồn
 - [`docs/DEFENSE_QA_GUIDE.md`](docs/DEFENSE_QA_GUIDE.md) — Tài liệu ôn bảo vệ & bộ câu hỏi phản biện chi tiết cho nhóm 4 người
-- [`slides/index.html`](slides/index.html) / [`slides/SemIPC_Presentation_VKU.pdf`](slides/SemIPC_Presentation_VKU.pdf) / [`slides/SemIPC_Presentation_VKU.pptx`](slides/SemIPC_Presentation_VKU.pptx) — 14 slide báo cáo chuẩn khung VKU
+- [`slides/index.html`](slides/index.html) / [`slides/SemIPC_Presentation_VKU.pdf`](slides/SemIPC_Presentation_VKU.pdf) / [`slides/SemIPC_Presentation_VKU.pptx`](slides/SemIPC_Presentation_VKU.pptx) — 15 slide báo cáo chuẩn khung VKU
