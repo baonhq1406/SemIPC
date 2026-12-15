@@ -1,0 +1,5 @@
+backend,backend_label,uncontended_ns_per_op,uncontended_mops,user_ms,sys_ms,pingpong_us_per_rt,pingpong_vcsw,contended_kops,contended_ms,ringbuf_kmsg
+sysv,"System V Semaphore (semget/semop)",361.19,2.7686,3.077,7.752,4.844,2500,402.12,39.79,148.70
+posix-named,"POSIX Named Semaphore (sem_open)",15.90,62.9121,0.000,0.478,3.865,2499,5510.03,2.90,1450.36
+posix-unnamed,"POSIX Unnamed Shared (sem_init pshared=1)",15.84,63.1441,0.092,0.384,4.049,2499,4951.79,3.23,1510.85
+futex,"Custom Futex Semaphore (C11 atomic + SYS_futex)",21.72,46.0376,0.011,0.641,0.264,1,3268.91,4.89,1293.79

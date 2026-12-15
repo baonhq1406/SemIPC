@@ -1,0 +1,16 @@
+# Compiled binaries and build artifacts
+bin/
+build/
+*.o
+*.a
+*.out
+
+# Runtime Perfetto / Chrome trace exports (keep directory)
+traces/*.json
+
+# Python & OS junk
+__pycache__/
+*.pyc
+.DS_Store
+*.swp
+*.log

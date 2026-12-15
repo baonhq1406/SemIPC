@@ -1,4 +1,8 @@
-# Semaphores in IPC (v3.0) — 4-Member Systems Programming Capstone
+<p align="left">
+  <img src="web/logo.svg" width="44" height="44" alt="SemIPC Logo" />
+</p>
+
+# SemIPC — Semaphores in IPC (v3.0)
 
 > **Đề tài #20:** *Implement and Demo for Semaphores in IPC*  
 > **Môn học:** Lập trình Hệ thống (Systems Programming) — Linux / C11  
@@ -15,7 +19,7 @@
 | **Reusable IPC Primitives** | `sem_primitives.c` + `sem_deadlock.c` + `ipc_trace.c` | Multi-process **2-Phase Reusable Barrier**, **Fair Turnstile RWLock**, **Zero-Copy Bounded Ring-Buffer Channel**, **Wait-For-Graph IPC Deadlock Detector** (PostgreSQL `deadlock.c` pattern), and a **Lock-Free Nanosecond Event Tracer** exporting Chrome/Perfetto JSON. |
 | **10 Classic, Kernel & Pitfall Demos** | `src/demos/demo_*.c` | Race Condition, Producer-Consumer Live TUI, Fair vs Reader-Pref Readers-Writers, SysV Atomic Dining Philosophers + Deadlock + Wait-For-Zero, `SIGKILL` `SEM_UNDO`, Sleeping Barber, **Demo 9: Wait-For-Graph Deadlock Detector & Victim Rollback**, **Demo 10: TLPI & PostgreSQL Pitfalls (Init Race, 6–7× Cache-Line False Sharing, `EINTR`, Binary Over-Post)**, and 4-Workload Benchmark + `getrusage` Profiler. |
 | **Flagship Production App** | `bin/sem_jobd` + `bin/sem_jobctl` | **Self-Healing Multi-Process Job Queue Cluster** combining `ipc_ringbuf_t`, `ipc_rwlock_t`, `ipc_trace_t`, and **System V `SEM_UNDO` Worker Leases**: automatically recovers interrupted jobs and respawns workers if any worker is killed with `SIGKILL (-9)`. |
-| **Pure-C Web Visualizer & OS Tools** | `bin/sem_webd`, `sem_pool`, `sem_inspect`, `sem_ipc_studio` | Embedded zero-dependency **Pure-C HTTP/1.1 Server** serving an offline-ready dark dashboard (`web/index.html`) with live Demo runner, Job Cluster control + `SIGKILL` buttons, HTML5 Canvas Gantt Trace, Live Kernel IPC Inspector, and Interactive Scaling Charts. |
+| **Pure-C Web Visualizer & OS Tools** | `bin/sem_webd`, `sem_pool`, `sem_inspect`, `sem_ipc_studio` | Embedded zero-dependency **Pure-C HTTP/1.1 Server** serving an offline-ready minimalist Light/Dark + VI/EN dashboard (`web/index.html`, `web/logo.svg`) with Interactive Visual Lab (64-Bit Futex, Dining Philosophers, Wait-For-Graph), Job Cluster control + `SIGKILL` buttons, Live Demo console, Kernel IPC Inspector, and HiDPI Scaling Charts. |
 | **QA, Profiling & Docs** | `tests/test_suite.c`, `scripts/`, `docs/` | **20 automated tests** (400k-op stress, batch `post_n`, TLPI `sem_otime`, WFG Deadlock Detector, False Sharing, self-healing chaos test, live HTTP API test, zero-leak audit), `make asan`, `make syscall-audit` (`strace`), 4 high-DPI matplotlib PNG charts, and complete 4-member Vietnamese report & defense docs. |
 
 ---
@@ -23,9 +27,10 @@
 ## 2. Quick Start
 
 ```bash
-cd sem_ipc_project
+git clone https://github.com/baonhq1406/SemIPC.git
+cd SemIPC
 
-# Build library, 7 demos, Job Cluster apps, Pure-C Web Server, OS tools & test suite
+# Build library, 10 demos, Job Cluster apps, Pure-C Web Server, OS tools & test suite
 make all
 
 # Option A (Best for Live Classroom Projector): Launch Pure-C Web Visualizer
@@ -34,7 +39,7 @@ make web                 # Open http://127.0.0.1:8787 (override: make web PORT=9
 # Option B: Launch Interactive Terminal TUI Studio
 make run
 
-# Run full 16-test automated verification, stress & self-healing suite
+# Run full 20-test automated verification, stress & self-healing suite
 make test
 
 # Run AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer audit
@@ -110,4 +115,3 @@ make syscall-audit
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Layered architecture, 64-bit futex state machine, and self-healing sequence diagrams (Mermaid)
 - [`docs/TEAM_WORK_SPLIT_4_MEMBERS.md`](docs/TEAM_WORK_SPLIT_4_MEMBERS.md) — Complete 4-member ownership matrix, 15-minute 4-speaker live presentation script, and Q&A split
 - [`docs/REPORT_GUIDE_VN.md`](docs/REPORT_GUIDE_VN.md) — Detailed Vietnamese 30+ page Word report structure, slide deck outline, and kernel Q&A cheat-sheet
-# SemIPC
