@@ -119,18 +119,6 @@ void tui_frame_flush(const tui_frame_t *f, bool clear_home) {
     }
 }
 
-static int utf8_cols(const char *s) {
-    int cols = 0;
-    if (!s) return 0;
-    for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
-        /* Count UTF-8 leading bytes (not 10xxxxxx continuation bytes) */
-        if ((*p & 0xC0U) != 0x80U) {
-            cols++;
-        }
-    }
-    return cols;
-}
-
 static void append_padded_utf8(tui_frame_t *f, const char *s, int width) {
     if (!s) s = "";
     int cols = 0;
@@ -148,7 +136,6 @@ static void append_padded_utf8(tui_frame_t *f, const char *s, int width) {
         tui_frame_printf(f, " ");
         cols++;
     }
-    (void)utf8_cols;
 }
 
 void tui_append_banner(tui_frame_t *f, const char *title, const char *subtitle, int width) {

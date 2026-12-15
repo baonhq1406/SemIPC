@@ -1,5 +1,5 @@
 /*
- * Comprehensive 16-Test Automated Verification, Stress, Self-Healing & Leak Suite (v2.0)
+ * Comprehensive 20-Test Automated Verification, Stress, Self-Healing & Leak Suite (v3.0)
  *
  * Tests all 4 semaphore backends, all 3 reusable primitives (Barrier, RWLock, RingBuf),
  * lock-free nanosecond Event Tracer, all classic demos, the self-healing sem_jobd cluster,
@@ -621,7 +621,7 @@ static int test_web_server_api(void) {
         _exit(127);
     }
 
-    int ok_root = -1, ok_insp = -1, ok_cl = -1, ok_b = -1;
+    int ok_root = -1, ok_logo = -1, ok_insp = -1, ok_cl = -1, ok_b = -1;
     for (int i = 0; i < 20; i++) {
         ipc_sleep_ms(40);
         if (http_get_check(PORT, "/", "Semaphores in IPC") == 0) {
@@ -630,6 +630,7 @@ static int test_web_server_api(void) {
         }
     }
     if (ok_root == 0) {
+        ok_logo = http_get_check(PORT, "/logo.svg", "<svg");
         ok_insp = http_get_check(PORT, "/api/inspect", "\"sysv_limits\"");
         ok_cl   = http_get_check(PORT, "/api/cluster", "\"running\"");
         ok_b    = http_get_check(PORT, "/api/benchmarks", "\"summary\"");
@@ -639,6 +640,7 @@ static int test_web_server_api(void) {
     waitpid(wpid, NULL, 0);
 
     TEST_ASSERT(ok_root == 0, "GET / returns 200 HTML dashboard");
+    TEST_ASSERT(ok_logo == 0, "GET /logo.svg returns minimalist SVG logo");
     TEST_ASSERT(ok_insp == 0, "GET /api/inspect returns live kernel JSON");
     TEST_ASSERT(ok_cl == 0,   "GET /api/cluster returns cluster JSON");
     TEST_ASSERT(ok_b == 0,    "GET /api/benchmarks returns benchmark JSON");

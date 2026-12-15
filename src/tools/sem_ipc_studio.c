@@ -1,12 +1,12 @@
 /*
- * sem_ipc_studio — Interactive Presentation & Demo Control Center (v2.0)
+ * sem_ipc_studio — Interactive Presentation & Demo Control Center (v3.0)
  *
  * Unified CLI launcher for the 4-member Systems Programming capstone defense:
- *   - All 8 classic & kernel synchronization demos
+ *   - All 10 classic, kernel, WFG deadlock & real-world pitfall demos
  *   - Self-Healing IPC Job Cluster automated showcase (sem_jobd + sem_jobctl)
  *   - Unrelated Processes Resource Pool + Kernel Inspector
- *   - Pure-C Web Visualizer Dashboard (sem_webd on :8080)
- *   - 4-Backend Benchmark & Scaling Suite + 16-Test Verification Suite
+ *   - Pure-C Web Visualizer Dashboard (sem_webd on :8787)
+ *   - 4-Backend Benchmark & Scaling Suite + 20-Test Verification Suite
  */
 
 #include "common.h"
@@ -81,7 +81,7 @@ static void print_menu(ipc_backend_t backend) {
     tui_frame_t f;
     tui_frame_init(&f, 8192);
     char sub[128];
-    snprintf(sub, sizeof(sub), "Topic #20 (4-Member Capstone v2.0) | Active Backend: %s",
+    snprintf(sub, sizeof(sub), "Topic #20 (4-Member Capstone v3.0) | Active Backend: %s",
              ipc_backend_short_name(backend));
     tui_append_banner(&f, "SEMAPHORES IN IPC — INTERACTIVE DEMO STUDIO (LTHT FINAL PROJECT)", sub, 90);
 
@@ -101,7 +101,7 @@ static void print_menu(ipc_backend_t backend) {
                      ipc_backend_short_name(backend));
     tui_frame_printf(&f, "   " ANSI_BCYAN "[f]" ANSI_RESET " Demo 10: Real-World Pitfalls (TLPI Init Race, False Sharing, EINTR)\n");
 
-    tui_frame_printf(&f, "\n" ANSI_BWHITE " [Member 2 & 3] Real-World IPC Applications & Live Web Dashboard:" ANSI_RESET "\n");
+    tui_frame_printf(&f, "\n" ANSI_BWHITE " [Member 1 & 3] Self-Healing Cluster, OS Tools & Pure-C Web Dashboard:" ANSI_RESET "\n");
     tui_frame_printf(&f, "   " ANSI_BMAG  "[j]" ANSI_RESET " Flagship App: Self-Healing Job Cluster (sem_jobd + SEM_UNDO) [%s]\n",
                      ipc_backend_short_name(backend));
     tui_frame_printf(&f, "   " ANSI_BMAG  "[p]" ANSI_RESET " Demo 6: Unrelated Processes Resource Pool + Kernel Inspector [%s]\n",
@@ -111,7 +111,7 @@ static void print_menu(ipc_backend_t backend) {
     tui_frame_printf(&f, "\n" ANSI_BWHITE " [Member 4] Benchmarks, Kernel Inspection & Quality Verification:" ANSI_RESET "\n");
     tui_frame_printf(&f, "   " ANSI_BGREEN "[9]" ANSI_RESET " Demo 7: 4-Backend Benchmark, Scaling Curves & rusage Profiler\n");
     tui_frame_printf(&f, "   " ANSI_BGREEN "[i]" ANSI_RESET " Inspect Live Linux IPC Semaphores (Kernel semctl + /dev/shm)\n");
-    tui_frame_printf(&f, "   " ANSI_BGREEN "[t]" ANSI_RESET " Run Full 16-Test Verification, Stress & Self-Healing Suite\n");
+    tui_frame_printf(&f, "   " ANSI_BGREEN "[t]" ANSI_RESET " Run Full 20-Test Verification, Stress & Self-Healing Suite\n");
     tui_frame_printf(&f, "   " ANSI_BYELLOW "[b]" ANSI_RESET " Switch Active Backend (Current: " ANSI_BYELLOW "%s" ANSI_RESET ")\n",
                      ipc_backend_name(backend));
     tui_frame_printf(&f, "   " ANSI_BRED "[q]" ANSI_RESET " Quit\n\n");

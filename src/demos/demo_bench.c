@@ -1,5 +1,5 @@
 /*
- * Demo 7 (v2.0): Comprehensive 4-Backend IPC Semaphore Benchmark & Kernel Profiler
+ * Demo 7 (v3.0): Comprehensive 4-Backend IPC Semaphore Benchmark & Kernel Profiler
  *
  * Benchmarks all 4 IPC Semaphore implementations using clock_gettime(CLOCK_MONOTONIC)
  * and Linux getrusage(RUSAGE_SELF) (User vs. Kernel CPU time & context switches):

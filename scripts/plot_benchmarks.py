@@ -4,8 +4,8 @@ Generate 4 publication-grade high-DPI benchmark & kernel profiling PNG charts
 for the 4-member Systems Programming Final Project report and slides:
   1. ipc_semaphore_benchmark.png      (3-panel overview: Fast-Path, Ping-Pong, Contended)
   2. ipc_semaphore_speedup.png        (Speedup relative to System V)
-  3. ipc_semaphore_scaling.png        (Multi-process contention scaling: 2 -> 4 -> 8 -> 12 procs)
-  4. ipc_semaphore_user_vs_kernel.png (User CPU vs Kernel CPU time + RingBuf IPC throughput)
+  3. ipc_semaphore_user_vs_kernel.png (User CPU vs Kernel CPU time + RingBuf IPC throughput)
+  4. ipc_semaphore_scaling.png        (Multi-process contention scaling: 2 -> 4 -> 8 -> 12 procs)
 """
 
 import csv
@@ -13,20 +13,33 @@ import os
 import sys
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+LABELS = [
+    "System V\n(semop)",
+    "POSIX\nNamed\n(sem_open)",
+    "POSIX\nUnnamed\n(sem_init)",
+    "Custom\nFutex\n(SYS_futex)",
+]
+SHORT_LABELS = ["System V", "POSIX Named", "POSIX Unnamed", "Custom Futex"]
+COLORS = ["#E76F51", "#2A9D8F", "#264653", "#3B82F6"]
 
-def main():
-    if len(sys.argv) < 3:
-        print(f"Usage: {sys.argv[0]} <results.csv> <output_dir> [scaling.csv]")
-        sys.exit(1)
 
-    csv_path = sys.argv[1]
-    out_dir = sys.argv[2]
-    scaling_path = sys.argv[3] if len(sys.argv) > 3 else os.path.join(out_dir, "scaling.csv")
-    os.makedirs(out_dir, exist_ok=True)
+def configure_style() -> None:
+    plt.rcParams.update({
+        "font.size": 9.5,
+        "axes.titlesize": 11.5,
+        "axes.titleweight": "bold",
+        "axes.grid": True,
+        "grid.alpha": 0.28,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    })
 
+
+def load_results(csv_path: str) -> list[dict]:
     rows = []
     with open(csv_path, newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
@@ -40,90 +53,116 @@ def main():
                 "contended_kops": float(r["contended_kops"]),
                 "ringbuf_kmsg": float(r.get("ringbuf_kmsg", 0.0)),
             })
+    return rows
 
-    labels = [
-        "System V\n(semop)",
-        "POSIX\nNamed\n(sem_open)",
-        "POSIX\nUnnamed\n(sem_init)",
-        "Custom\nFutex\n(SYS_futex)",
-    ][:len(rows)]
-    short_labels = ["System V", "POSIX Named", "POSIX Unnamed", "Custom Futex"][:len(rows)]
-    colors = ["#E76F51", "#2A9D8F", "#264653", "#3B82F6"][:len(rows)]
 
-    plt.rcParams.update({
-        "font.size": 9.5,
-        "axes.titlesize": 11.5,
-        "axes.titleweight": "bold",
-        "axes.grid": True,
-        "grid.alpha": 0.28,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-    })
+def plot_overview_3panel(rows: list[dict], out_dir: str) -> str:
+    n = len(rows)
+    labels, colors = LABELS[:n], COLORS[:n]
 
-    generated = []
-
-    # Chart 1: 3-panel comprehensive dashboard
     fig, axes = plt.subplots(1, 3, figsize=(16.0, 5.4), dpi=200)
     fig.suptitle(
         "Linux IPC Semaphore Performance Benchmark: System V vs. POSIX vs. Custom Futex",
-        fontsize=14, fontweight="bold", y=0.98
+        fontsize=14,
+        fontweight="bold",
+        y=0.98,
     )
 
-    vals1 = [r["uncont_mops"] for r in rows]
-    bars1 = axes[0].bar(labels, vals1, color=colors, width=0.58, edgecolor="#222", linewidth=0.7)
-    axes[0].set_title("Uncontended Fast-Path\n(Higher is Better)")
-    axes[0].set_ylabel("Throughput (Million ops / sec)")
-    axes[0].set_ylim(0, max(vals1) * 1.24)
-    for bar, r in zip(bars1, rows):
-        axes[0].text(bar.get_x() + bar.get_width() / 2.0, bar.get_height() + max(vals1) * 0.025,
-                     f"{r['uncont_mops']:.1f} M/s\n({r['uncont_ns']:.0f} ns)",
-                     ha="center", va="bottom", fontsize=8.8, fontweight="bold")
+    panels = [
+        (
+            [r["uncont_mops"] for r in rows],
+            "Uncontended Fast-Path\n(Higher is Better)",
+            "Throughput (Million ops / sec)",
+            [f"{r['uncont_mops']:.1f} M/s\n({r['uncont_ns']:.0f} ns)" for r in rows],
+            8.8,
+        ),
+        (
+            [r["pingpong_us"] for r in rows],
+            "Cross-Process Ping-Pong Latency\n(Lower is Better)",
+            "Round-Trip Wakeup Latency (µs)",
+            [f"{r['pingpong_us']:.2f} µs" for r in rows],
+            9.0,
+        ),
+        (
+            [r["contended_kops"] for r in rows],
+            "4-Process Contended Mutex\n(Higher is Better)",
+            "Throughput (Thousand ops / sec)",
+            [f"{r['contended_kops']:.0f} K/s" for r in rows],
+            9.0,
+        ),
+    ]
 
-    vals2 = [r["pingpong_us"] for r in rows]
-    bars2 = axes[1].bar(labels, vals2, color=colors, width=0.58, edgecolor="#222", linewidth=0.7)
-    axes[1].set_title("Cross-Process Ping-Pong Latency\n(Lower is Better)")
-    axes[1].set_ylabel("Round-Trip Wakeup Latency (µs)")
-    axes[1].set_ylim(0, max(vals2) * 1.24)
-    for bar, v in zip(bars2, vals2):
-        axes[1].text(bar.get_x() + bar.get_width() / 2.0, bar.get_height() + max(vals2) * 0.025,
-                     f"{v:.2f} µs", ha="center", va="bottom", fontsize=9, fontweight="bold")
-
-    vals3 = [r["contended_kops"] for r in rows]
-    bars3 = axes[2].bar(labels, vals3, color=colors, width=0.58, edgecolor="#222", linewidth=0.7)
-    axes[2].set_title("4-Process Contended Mutex\n(Higher is Better)")
-    axes[2].set_ylabel("Throughput (Thousand ops / sec)")
-    axes[2].set_ylim(0, max(vals3) * 1.24)
-    for bar, v in zip(bars3, vals3):
-        axes[2].text(bar.get_x() + bar.get_width() / 2.0, bar.get_height() + max(vals3) * 0.025,
-                     f"{v:.0f} K/s", ha="center", va="bottom", fontsize=9, fontweight="bold")
+    for ax, (vals, title, ylabel, annotations, fsize) in zip(axes, panels):
+        bars = ax.bar(labels, vals, color=colors, width=0.58, edgecolor="#222", linewidth=0.7)
+        ax.set_title(title)
+        ax.set_ylabel(ylabel)
+        top = max(vals) if vals else 1.0
+        ax.set_ylim(0, top * 1.24)
+        for bar, txt in zip(bars, annotations):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                bar.get_height() + top * 0.025,
+                txt,
+                ha="center",
+                va="bottom",
+                fontsize=fsize,
+                fontweight="bold",
+            )
 
     plt.tight_layout(rect=[0, 0.02, 1, 0.92])
-    out1 = os.path.join(out_dir, "ipc_semaphore_benchmark.png")
-    plt.savefig(out1)
+    out_path = os.path.join(out_dir, "ipc_semaphore_benchmark.png")
+    plt.savefig(out_path)
     plt.close(fig)
-    generated.append(out1)
+    return out_path
 
-    # Chart 2: Speedup relative to System V
+
+def plot_speedup(rows: list[dict], out_dir: str) -> str:
+    n = len(rows)
+    short_labels, colors = SHORT_LABELS[:n], COLORS[:n]
     sysv_ns = rows[0]["uncont_ns"]
     speedups = [sysv_ns / r["uncont_ns"] for r in rows]
-    fig2, ax = plt.subplots(figsize=(8.6, 4.7), dpi=200)
-    bars = ax.barh(short_labels[::-1], speedups[::-1], color=colors[::-1], height=0.55, edgecolor="#222", linewidth=0.7)
+
+    fig, ax = plt.subplots(figsize=(8.6, 4.7), dpi=200)
+    bars = ax.barh(
+        short_labels[::-1],
+        speedups[::-1],
+        color=colors[::-1],
+        height=0.55,
+        edgecolor="#222",
+        linewidth=0.7,
+    )
     ax.set_title("Uncontended Fast-Path Speedup Relative to System V Semaphore", fontweight="bold")
     ax.set_xlabel("Speedup Factor (× faster than System V semop)")
-    ax.set_xlim(0, max(speedups) * 1.22)
+    top = max(speedups) if speedups else 1.0
+    ax.set_xlim(0, top * 1.22)
     for bar, sp in zip(bars, speedups[::-1]):
-        ax.text(bar.get_width() + max(speedups) * 0.02, bar.get_y() + bar.get_height() / 2.0,
-                f"{sp:.1f}×", va="center", ha="left", fontsize=10, fontweight="bold")
+        ax.text(
+            bar.get_width() + top * 0.02,
+            bar.get_y() + bar.get_height() / 2.0,
+            f"{sp:.1f}×",
+            va="center",
+            ha="left",
+            fontsize=10,
+            fontweight="bold",
+        )
     plt.tight_layout()
-    out2 = os.path.join(out_dir, "ipc_semaphore_speedup.png")
-    plt.savefig(out2)
-    plt.close(fig2)
-    generated.append(out2)
+    out_path = os.path.join(out_dir, "ipc_semaphore_speedup.png")
+    plt.savefig(out_path)
+    plt.close(fig)
+    return out_path
 
-    # Chart 3: User vs Kernel CPU Time + Ring-Buffer IPC Throughput
-    fig3, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(13.5, 5.0), dpi=200)
-    fig3.suptitle("Kernel Overhead Profiling (getrusage) & End-to-End Ring-Buffer IPC Throughput",
-                  fontsize=13, fontweight="bold", y=0.98)
+
+def plot_cpu_and_ringbuf(rows: list[dict], out_dir: str) -> str:
+    n = len(rows)
+    labels, colors = LABELS[:n], COLORS[:n]
+
+    fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(13.5, 5.0), dpi=200)
+    fig.suptitle(
+        "Kernel Overhead Profiling (getrusage) & End-to-End Ring-Buffer IPC Throughput",
+        fontsize=13,
+        fontweight="bold",
+        y=0.98,
+    )
 
     u_ms = [r["user_ms"] for r in rows]
     s_ms = [r["sys_ms"] for r in rows]
@@ -133,55 +172,88 @@ def main():
     ax_l.set_ylabel("CPU Time (ms)")
     ax_l.legend(loc="upper right")
     tot_cpu = [u + s for u, s in zip(u_ms, s_ms)]
-    ax_l.set_ylim(0, max(tot_cpu) * 1.25 if max(tot_cpu) > 0 else 10)
+    max_cpu = max(tot_cpu) if tot_cpu else 10.0
+    ax_l.set_ylim(0, max_cpu * 1.25 if max_cpu > 0 else 10)
     for idx, (u, s) in enumerate(zip(u_ms, s_ms)):
-        ax_l.text(idx, u + s + max(tot_cpu) * 0.025, f"sys: {s:.1f}ms",
-                  ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+        ax_l.text(idx, u + s + max_cpu * 0.025, f"sys: {s:.1f}ms", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
 
     rb_vals = [r["ringbuf_kmsg"] for r in rows]
     bars_rb = ax_r.bar(labels, rb_vals, color=colors, width=0.55, edgecolor="#222", linewidth=0.7)
     ax_r.set_title("2-Producer / 2-Consumer Shared-Memory Ring Buffer\n(Higher is Better)")
     ax_r.set_ylabel("Message Throughput (Thousand msg / sec)")
-    ax_r.set_ylim(0, max(rb_vals) * 1.24 if max(rb_vals) > 0 else 10)
+    max_rb = max(rb_vals) if rb_vals else 10.0
+    ax_r.set_ylim(0, max_rb * 1.24 if max_rb > 0 else 10)
     for bar, v in zip(bars_rb, rb_vals):
-        ax_r.text(bar.get_x() + bar.get_width() / 2.0, bar.get_height() + max(rb_vals) * 0.025,
-                  f"{v:.0f} K/s", ha="center", va="bottom", fontsize=9, fontweight="bold")
+        ax_r.text(bar.get_x() + bar.get_width() / 2.0, bar.get_height() + max_rb * 0.025, f"{v:.0f} K/s", ha="center", va="bottom", fontsize=9, fontweight="bold")
 
     plt.tight_layout(rect=[0, 0.02, 1, 0.92])
-    out3 = os.path.join(out_dir, "ipc_semaphore_user_vs_kernel.png")
-    plt.savefig(out3)
-    plt.close(fig3)
-    generated.append(out3)
+    out_path = os.path.join(out_dir, "ipc_semaphore_user_vs_kernel.png")
+    plt.savefig(out_path)
+    plt.close(fig)
+    return out_path
 
-    # Chart 4: Multi-Process Contention Scaling Line Chart
-    if os.path.exists(scaling_path):
-        srows = []
-        with open(scaling_path, newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                srows.append({
-                    "backend": r["backend"],
-                    "vals": [float(r["p2_kops"]), float(r["p4_kops"]), float(r["p8_kops"]), float(r["p12_kops"])]
-                })
-        procs_x = [2, 4, 8, 12]
-        markers = ["o", "s", "^", "D"]
-        fig4, ax4 = plt.subplots(figsize=(9.2, 5.0), dpi=200)
-        for idx, sr in enumerate(srows):
-            ax4.plot(procs_x, sr["vals"], marker=markers[idx % 4], linewidth=2.4, markersize=7.5,
-                     color=colors[idx % len(colors)], label=short_labels[idx % len(short_labels)])
-        ax4.set_title("Multi-Process Contention Scaling (2 → 4 → 8 → 12 Concurrent Processes)", fontweight="bold")
-        ax4.set_xlabel("Number of Competing Processes")
-        ax4.set_ylabel("Aggregate Throughput (Thousand ops / sec)")
-        ax4.set_xticks(procs_x)
-        ax4.legend(loc="best", frameon=True)
-        plt.tight_layout()
-        out4 = os.path.join(out_dir, "ipc_semaphore_scaling.png")
-        plt.savefig(out4)
-        plt.close(fig4)
-        generated.append(out4)
+
+def plot_scaling(scaling_path: str, out_dir: str) -> str | None:
+    if not os.path.exists(scaling_path):
+        return None
+    srows = []
+    with open(scaling_path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            srows.append({
+                "backend": r["backend"],
+                "vals": [float(r["p2_kops"]), float(r["p4_kops"]), float(r["p8_kops"]), float(r["p12_kops"])],
+            })
+
+    procs_x = [2, 4, 8, 12]
+    markers = ["o", "s", "^", "D"]
+    fig, ax = plt.subplots(figsize=(9.2, 5.0), dpi=200)
+    for idx, sr in enumerate(srows):
+        ax.plot(
+            procs_x,
+            sr["vals"],
+            marker=markers[idx % len(markers)],
+            linewidth=2.4,
+            markersize=7.5,
+            color=COLORS[idx % len(COLORS)],
+            label=SHORT_LABELS[idx % len(SHORT_LABELS)],
+        )
+    ax.set_title("Multi-Process Contention Scaling (2 → 4 → 8 → 12 Concurrent Processes)", fontweight="bold")
+    ax.set_xlabel("Number of Competing Processes")
+    ax.set_ylabel("Aggregate Throughput (Thousand ops / sec)")
+    ax.set_xticks(procs_x)
+    ax.legend(loc="best", frameon=True)
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "ipc_semaphore_scaling.png")
+    plt.savefig(out_path)
+    plt.close(fig)
+    return out_path
+
+
+def main() -> None:
+    if len(sys.argv) < 3:
+        print(f"Usage: {sys.argv[0]} <results.csv> <output_dir> [scaling.csv]")
+        sys.exit(1)
+
+    csv_path = sys.argv[1]
+    out_dir = sys.argv[2]
+    scaling_path = sys.argv[3] if len(sys.argv) > 3 else os.path.join(out_dir, "scaling.csv")
+    os.makedirs(out_dir, exist_ok=True)
+
+    configure_style()
+    rows = load_results(csv_path)
+
+    generated = [
+        plot_overview_3panel(rows, out_dir),
+        plot_speedup(rows, out_dir),
+        plot_cpu_and_ringbuf(rows, out_dir),
+    ]
+    scaling_chart = plot_scaling(scaling_path, out_dir)
+    if scaling_chart:
+        generated.append(scaling_chart)
 
     print("Generated charts:")
-    for g in generated:
-        print(f"  - {g}")
+    for path in generated:
+        print(f"  - {path}")
 
 
 if __name__ == "__main__":

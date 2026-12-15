@@ -4,10 +4,12 @@
  * Zero external runtime dependencies (pure C11 + POSIX sockets + libsemipc).
  * Serves web/index.html and exposes live kernel & cluster JSON APIs:
  *   GET  /                       -> Interactive Web Dashboard (100% offline-capable)
+ *   GET  /logo.svg               -> Minimalist Semaphore Signal Gate SVG logo
  *   GET  /api/inspect            -> Live Linux kernel SysV SEM_INFO/SEM_STAT + /dev/shm
  *   GET  /api/benchmarks         -> Benchmark summary + 2/4/8/12 proc scaling JSON
  *   GET  /api/cluster            -> Live sem_jobd shared-memory telemetry + SEM_UNDO leases
  *   GET  /api/trace              -> Live nanosecond ipc_trace events for Gantt Timeline
+ *   GET  /api/trace/download     -> Download Chrome / Perfetto JSON trace file
  *   POST /api/cluster/start      -> Launch managed sem_jobd cluster (--name web)
  *   POST /api/cluster/stop       -> Gracefully stop managed sem_jobd cluster
  *   POST /api/cluster/submit     -> Submit job or burst to managed cluster
@@ -45,6 +47,7 @@
 #define DEMO_OUT_CAP   (64 * 1024)
 #define HTTP_RESP_CAP  (192 * 1024)
 #define CLUSTER_NAME   "web"
+#define DEFAULT_PORT   8787
 
 static volatile sig_atomic_t g_stop = 0;
 
@@ -145,8 +148,20 @@ static void send_http(int fd, int status, const char *status_text,
     }
 }
 
+static const char *http_status_text(int status) {
+    switch (status) {
+        case 200: return "OK";
+        case 400: return "Bad Request";
+        case 404: return "Not Found";
+        case 405: return "Method Not Allowed";
+        case 409: return "Conflict";
+        case 500: return "Internal Server Error";
+        default:  return "Error";
+    }
+}
+
 static void send_json(int fd, int status, const char *json) {
-    send_http(fd, status, status == 200 ? "OK" : "Bad Request",
+    send_http(fd, status, http_status_text(status),
               "application/json; charset=utf-8", json, strlen(json));
 }
 
@@ -496,11 +511,40 @@ static void handle_api_trace_download(int fd) {
     unlink(tmp);
 }
 
-static void handle_api_cluster_start(int fd, const char *query) {
-    char bk[32] = "posix-named";
-    get_query_param(query, "backend", bk, sizeof(bk));
+static const char *parse_safe_backend(const char *query) {
+    char raw[32] = "futex";
+    get_query_param(query, "backend", raw, sizeof(raw));
     ipc_backend_t parsed;
-    if (ipc_backend_parse(bk, &parsed) != 0) strcpy(bk, "posix-named");
+    if (ipc_backend_parse(raw, &parsed) != 0) {
+        return "posix-named";
+    }
+    return ipc_backend_short_name(parsed);
+}
+
+static void stop_managed_cluster(void) {
+    int unused = system("./bin/sem_jobctl shutdown --name " CLUSTER_NAME " >/dev/null 2>&1");
+    (void)unused;
+
+    pthread_mutex_lock(&g_cluster_mtx);
+    if (g_jobd_pid > 0) {
+        for (int i = 0; i < 30; i++) {
+            if (waitpid(g_jobd_pid, NULL, WNOHANG) > 0) {
+                g_jobd_pid = 0;
+                break;
+            }
+            ipc_sleep_ms(40);
+        }
+        if (g_jobd_pid > 0) {
+            kill(g_jobd_pid, SIGTERM);
+            waitpid(g_jobd_pid, NULL, 0);
+            g_jobd_pid = 0;
+        }
+    }
+    pthread_mutex_unlock(&g_cluster_mtx);
+}
+
+static void handle_api_cluster_start(int fd, const char *query) {
+    const char *bk = parse_safe_backend(query);
 
     pthread_mutex_lock(&g_cluster_mtx);
     if (g_jobd_pid > 0 && waitpid(g_jobd_pid, NULL, WNOHANG) == 0) {
@@ -509,6 +553,11 @@ static void handle_api_cluster_start(int fd, const char *query) {
         return;
     }
     pid_t pid = fork();
+    if (pid < 0) {
+        pthread_mutex_unlock(&g_cluster_mtx);
+        send_json(fd, 500, "{\"ok\":false,\"error\":\"fork failed\"}");
+        return;
+    }
     if (pid == 0) {
         execl("./bin/sem_jobd", "sem_jobd", "--name", CLUSTER_NAME,
               "--workers", "4", "--queue", "32", "--backend", bk, "--quiet", (char *)NULL);
@@ -523,21 +572,7 @@ static void handle_api_cluster_start(int fd, const char *query) {
 }
 
 static void handle_api_cluster_stop(int fd) {
-    int unused = system("./bin/sem_jobctl shutdown --name " CLUSTER_NAME " >/dev/null 2>&1");
-    (void)unused;
-    pthread_mutex_lock(&g_cluster_mtx);
-    if (g_jobd_pid > 0) {
-        for (int i = 0; i < 30; i++) {
-            if (waitpid(g_jobd_pid, NULL, WNOHANG) > 0) { g_jobd_pid = 0; break; }
-            ipc_sleep_ms(40);
-        }
-        if (g_jobd_pid > 0) {
-            kill(g_jobd_pid, SIGTERM);
-            waitpid(g_jobd_pid, NULL, 0);
-            g_jobd_pid = 0;
-        }
-    }
-    pthread_mutex_unlock(&g_cluster_mtx);
+    stop_managed_cluster();
     send_json(fd, 200, "{\"ok\":true,\"status\":\"stopped\"}");
 }
 
@@ -578,43 +613,52 @@ static void handle_api_cluster_kill(int fd, const char *query) {
     send_json(fd, rc == 0 ? 200 : 400, rc == 0 ? "{\"ok\":true}" : "{\"ok\":false}");
 }
 
+typedef struct {
+    const char *name;
+    const char *prefix;
+    const char *suffix;
+    bool takes_backend;
+} demo_spec_t;
+
+static const demo_spec_t DEMO_SPECS[] = {
+    { "race",            "./bin/demo_race --procs 8 --iters 20000",                                        "",                    false },
+    { "prodcons",        "./bin/demo_prodcons --producers 2 --consumers 2 --bufsize 8 --items 20 --backend ", " --speed fast --plain", true  },
+    { "rw",              "./bin/demo_rw --readers 5 --writers 2 --ops 8 --mode fair --backend ",           " --speed fast --plain", true  },
+    { "atomic",          "./bin/demo_sysv_atomic --mode atomic --meals 5 --speed fast --plain",            "",                    false },
+    { "deadlock",        "./bin/demo_sysv_atomic --mode deadlock --plain",                                 "",                    false },
+    { "barrier",         "./bin/demo_sysv_atomic --mode barrier --speed fast",                             "",                    false },
+    { "crash_undo",      "./bin/demo_crash_undo --fast",                                                   "",                    false },
+    { "barber",          "./bin/demo_barber --chairs 3 --customers 12 --backend ",                         " --speed fast --plain", true  },
+    { "deadlock_detect", "./bin/demo_deadlock_detect --backend ",                                          "",                    true  },
+    { "pitfalls",        "./bin/demo_pitfalls",                                                            "",                    false },
+    { "bench",           "./bin/demo_bench --fast --csv benchmarks/results.csv --scaling-csv benchmarks/scaling.csv", "",         false },
+    { "test",            "./bin/test_suite",                                                               "",                    false },
+};
+
+static const demo_spec_t *find_demo_spec(const char *name) {
+    size_t count = sizeof(DEMO_SPECS) / sizeof(DEMO_SPECS[0]);
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(DEMO_SPECS[i].name, name) == 0) {
+            return &DEMO_SPECS[i];
+        }
+    }
+    return NULL;
+}
+
 static void handle_api_demo_run(int fd, const char *query) {
     char name[32] = "race";
-    char bk[32] = "posix-named";
     get_query_param(query, "name", name, sizeof(name));
-    get_query_param(query, "backend", bk, sizeof(bk));
-    ipc_backend_t parsed;
-    if (ipc_backend_parse(bk, &parsed) != 0) strcpy(bk, "posix-named");
+    const char *bk = parse_safe_backend(query);
 
-    char cmd[256] = {0};
-    if (strcmp(name, "race") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_race --procs 8 --iters 20000 2>&1");
-    } else if (strcmp(name, "prodcons") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_prodcons --producers 2 --consumers 2 --bufsize 8 --items 20 --backend %s --speed fast --plain 2>&1", bk);
-    } else if (strcmp(name, "rw") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_rw --readers 5 --writers 2 --ops 8 --mode fair --backend %s --speed fast --plain 2>&1", bk);
-    } else if (strcmp(name, "atomic") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_sysv_atomic --mode atomic --meals 5 --speed fast --plain 2>&1");
-    } else if (strcmp(name, "deadlock") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_sysv_atomic --mode deadlock --plain 2>&1");
-    } else if (strcmp(name, "barrier") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_sysv_atomic --mode barrier --speed fast 2>&1");
-    } else if (strcmp(name, "crash_undo") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_crash_undo --fast 2>&1");
-    } else if (strcmp(name, "barber") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_barber --chairs 3 --customers 12 --backend %s --speed fast --plain 2>&1", bk);
-    } else if (strcmp(name, "deadlock_detect") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_deadlock_detect --backend %s 2>&1", bk);
-    } else if (strcmp(name, "pitfalls") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_pitfalls 2>&1");
-    } else if (strcmp(name, "bench") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/demo_bench --fast --csv benchmarks/results.csv --scaling-csv benchmarks/scaling.csv 2>&1");
-    } else if (strcmp(name, "test") == 0) {
-        snprintf(cmd, sizeof(cmd), "./bin/test_suite 2>&1");
-    } else {
+    const demo_spec_t *spec = find_demo_spec(name);
+    if (!spec) {
         send_json(fd, 400, "{\"ok\":false,\"error\":\"unknown demo\"}");
         return;
     }
+
+    char cmd[256];
+    snprintf(cmd, sizeof(cmd), "%s%s%s 2>&1",
+             spec->prefix, spec->takes_backend ? bk : "", spec->suffix);
 
     pthread_mutex_lock(&g_demo_mtx);
     if (g_demo_running) {
@@ -649,10 +693,13 @@ static void handle_api_demo_status(int fd) {
     if (!buf) { send_json(fd, 500, "{\"error\":\"oom\"}"); return; }
 
     pthread_mutex_lock(&g_demo_mtx);
-    size_t pos = (size_t)snprintf(buf, HTTP_RESP_CAP,
-                                  "{\"running\":%s,\"demo\":\"%s\",\"cmd\":\"%s\",\"exit_code\":%d,\"output\":\"",
-                                  g_demo_running ? "true" : "false",
-                                  g_demo_name, g_demo_cmd, g_demo_exit_code);
+    size_t pos = (size_t)snprintf(buf, HTTP_RESP_CAP, "{\"running\":%s,\"demo\":\"",
+                                  g_demo_running ? "true" : "false");
+    pos = json_escape_append(buf, HTTP_RESP_CAP - 128, pos, g_demo_name);
+    pos += (size_t)snprintf(buf + pos, HTTP_RESP_CAP - pos, "\",\"cmd\":\"");
+    pos = json_escape_append(buf, HTTP_RESP_CAP - 64, pos, g_demo_cmd);
+    pos += (size_t)snprintf(buf + pos, HTTP_RESP_CAP - pos, "\",\"exit_code\":%d,\"output\":\"",
+                            g_demo_exit_code);
     pos = json_escape_append(buf, HTTP_RESP_CAP - 8, pos, g_demo_output);
     pthread_mutex_unlock(&g_demo_mtx);
 
@@ -709,45 +756,58 @@ static void handle_client(int cfd) {
         query = q + 1;
     }
 
-    if (strcmp(method, "GET") == 0 && (strcmp(target, "/") == 0 || strcmp(target, "/index.html") == 0)) {
+    bool is_get = (strcmp(method, "GET") == 0);
+    bool is_post = (strcmp(method, "POST") == 0);
+
+    if (is_get && (strcmp(target, "/") == 0 || strcmp(target, "/index.html") == 0)) {
         serve_file(cfd, "web/index.html", "text/html; charset=utf-8");
-    } else if (strcmp(method, "GET") == 0 && strcmp(target, "/logo.svg") == 0) {
+    } else if (is_get && strcmp(target, "/logo.svg") == 0) {
         serve_file(cfd, "web/logo.svg", "image/svg+xml");
-    } else if (strcmp(target, "/api/inspect") == 0) {
+    } else if (is_get && strcmp(target, "/api/inspect") == 0) {
         handle_api_inspect(cfd);
-    } else if (strcmp(target, "/api/benchmarks") == 0) {
+    } else if (is_get && strcmp(target, "/api/benchmarks") == 0) {
         handle_api_benchmarks(cfd);
-    } else if (strcmp(target, "/api/cluster") == 0) {
+    } else if (is_get && strcmp(target, "/api/cluster") == 0) {
         handle_api_cluster(cfd);
-    } else if (strcmp(target, "/api/trace") == 0) {
+    } else if (is_get && strcmp(target, "/api/trace") == 0) {
         handle_api_trace(cfd);
-    } else if (strcmp(target, "/api/trace/download") == 0) {
+    } else if (is_get && strcmp(target, "/api/trace/download") == 0) {
         handle_api_trace_download(cfd);
+    } else if (is_get && strcmp(target, "/api/demo/status") == 0) {
+        handle_api_demo_status(cfd);
     } else if (strcmp(target, "/api/cluster/start") == 0) {
+        if (!is_post) { send_json(cfd, 405, "{\"error\":\"POST required\"}"); return; }
         handle_api_cluster_start(cfd, query);
     } else if (strcmp(target, "/api/cluster/stop") == 0) {
+        if (!is_post) { send_json(cfd, 405, "{\"error\":\"POST required\"}"); return; }
         handle_api_cluster_stop(cfd);
     } else if (strcmp(target, "/api/cluster/submit") == 0) {
+        if (!is_post) { send_json(cfd, 405, "{\"error\":\"POST required\"}"); return; }
         handle_api_cluster_submit(cfd, query);
     } else if (strcmp(target, "/api/cluster/kill") == 0) {
+        if (!is_post) { send_json(cfd, 405, "{\"error\":\"POST required\"}"); return; }
         handle_api_cluster_kill(cfd, query);
     } else if (strcmp(target, "/api/demo/run") == 0) {
+        if (!is_post) { send_json(cfd, 405, "{\"error\":\"POST required\"}"); return; }
         handle_api_demo_run(cfd, query);
-    } else if (strcmp(target, "/api/demo/status") == 0) {
-        handle_api_demo_status(cfd);
     } else {
         send_http(cfd, 404, "Not Found", "application/json", "{\"error\":\"not found\"}", 21);
     }
 }
 
 int main(int argc, char **argv) {
-    int port = 8080;
+    int port = DEFAULT_PORT;
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) port = atoi(argv[++i]);
-        else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
-            printf("Usage: %s [--port 8080]\n", argv[0]);
+        if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
+            port = atoi(argv[++i]);
+        } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+            printf("Usage: %s [--port %d]\n", argv[0], DEFAULT_PORT);
             return 0;
         }
+    }
+    if (port <= 0 || port > 65535) {
+        fprintf(stderr, "Invalid port: %d (must be 1..65535)\n", port);
+        return 1;
     }
 
     signal(SIGPIPE, SIG_IGN);
@@ -796,16 +856,7 @@ int main(int argc, char **argv) {
 
     /* Ensure managed sem_jobd cluster is stopped cleanly without leaking IPC */
     if (g_jobd_pid > 0) {
-        int unused = system("./bin/sem_jobctl shutdown --name " CLUSTER_NAME " >/dev/null 2>&1");
-        (void)unused;
-        for (int i = 0; i < 25; i++) {
-            if (waitpid(g_jobd_pid, NULL, WNOHANG) > 0) { g_jobd_pid = 0; break; }
-            ipc_sleep_ms(40);
-        }
-        if (g_jobd_pid > 0) {
-            kill(g_jobd_pid, SIGTERM);
-            waitpid(g_jobd_pid, NULL, 0);
-        }
+        stop_managed_cluster();
     }
     return 0;
 }

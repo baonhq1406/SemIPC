@@ -148,10 +148,10 @@ static void render_dashboard(tui_frame_t *f, pc_shm_t *shm, ipc_backend_t backen
 
     for (int i = 0; i < shm->capacity; i++) {
         buffer_slot_t sl = shm->slots[i];
-        char ptr_tag[4] = " ";
-        if (i == shm->head && i == shm->tail) strcpy(ptr_tag, "*");
-        else if (i == shm->head) strcpy(ptr_tag, "R");
-        else if (i == shm->tail) strcpy(ptr_tag, "W");
+        const char *ptr_tag = " ";
+        if (i == shm->head && i == shm->tail) ptr_tag = "*";
+        else if (i == shm->head) ptr_tag = "R";
+        else if (i == shm->tail) ptr_tag = "W";
 
         if (sl.occupied) {
             if (sl.item_id < 0) {

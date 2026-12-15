@@ -1,6 +1,8 @@
 CC      := gcc
 AR      := ar
-CFLAGS  := -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -O2 -g -Iinclude
+CFLAGS  := -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror \
+           -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wformat=2 \
+           -O2 -g -Iinclude
 LDFLAGS := -pthread -lrt
 
 CORE_SRCS := \

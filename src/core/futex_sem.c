@@ -25,7 +25,8 @@ static inline void cpu_relax(void) {
 }
 
 static inline uint32_t *futex_val_word(futex_sem_t *sem) {
-    uint32_t *words = (uint32_t *)&sem->state;
+    /* Linux futex(2) operates on the 32-bit value sub-word inside 64-bit state. */
+    uint32_t *words = (uint32_t *)(uintptr_t)&sem->state;
 #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
     return &words[0];
 #elif __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
