@@ -1,117 +1,95 @@
-<p align="left">
-  <img src="web/logo.svg" width="44" height="44" alt="SemIPC Logo" />
-</p>
-
-# SemIPC — Semaphores in IPC (v3.0)
+# SemIPC — Implement and Demo for Semaphores in IPC
 
 > **Đề tài #20:** *Implement and Demo for Semaphores in IPC*  
-> **Môn học:** Lập trình Hệ thống (Systems Programming) — Linux / C11  
-> **Kiến trúc tham chiếu công nghiệp:** Michael Kerrisk *TLPI* (Ch. 47), *glibc NPTL* (`sem_waitcommon.c` / BZ #12674), *musl libc*, và *PostgreSQL* (`sysv_sema.c`, `posix_sema.c`, `deadlock.c`).  
-> **Quy mô:** ~10.000+ dòng mã C11/HTML/Python (16 file thực thi Linux, 0 thư viện ngoài tầng C, `-Wall -Wextra -Werror`, 20/20 tests + ASan/UBSan/LeakSanitizer).
+> **Môn học:** Lập trình Hệ thống (Systems Programming) — **NetBSD 11.0-amd64** (tương thích đầy đủ Linux) · Thuần **C11**  
+> **Quy mô tinh gọn:** ~3.300 dòng C11 thuần (16 tập tin mã nguồn, 0 thư viện C ngoài, `-Wall -Wextra -Werror`, **10/10 tests PASS** & `0` rò rỉ trong `ipcs -s`).
 
 ---
 
-## 1. Highlights & Key Capabilities
+## 1. Cấu trúc Dự án (3 Tầng — 100% Đúng trọng tâm)
 
-| Layer | Component | Description |
-| :--- | :--- | :--- |
-| **Core Semaphore Engine (`libsemipc.a`)** | **4 Interchangeable Backends** | **System V** (`semget`/`semop`/`semtimedop`/`semctl`/`SEM_UNDO` + **TLPI Ch. 47.7 `sem_otime` safe init handshake**), **POSIX Named** (`sem_open` in `/dev/shm`), **POSIX Unnamed** (`sem_init(pshared=1)` in `mmap`), and **Custom Futex Semaphore** built from scratch using dual-cache-line 64-bit atomics, **adaptive `PAUSE` spinning**, batch `futex_sem_post_n`, BZ #12674 ordering, and raw `syscall(SYS_futex)`. |
-| **Reusable IPC Primitives** | `sem_primitives.c` + `sem_deadlock.c` + `ipc_trace.c` | Multi-process **2-Phase Reusable Barrier**, **Fair Turnstile RWLock**, **Zero-Copy Bounded Ring-Buffer Channel**, **Wait-For-Graph IPC Deadlock Detector** (PostgreSQL `deadlock.c` pattern), and a **Lock-Free Nanosecond Event Tracer** exporting Chrome/Perfetto JSON. |
-| **10 Classic, Kernel & Pitfall Demos** | `src/demos/demo_*.c` | Race Condition, Producer-Consumer Live TUI, Fair vs Reader-Pref Readers-Writers, SysV Atomic Dining Philosophers + Deadlock + Wait-For-Zero, `SIGKILL` `SEM_UNDO`, Sleeping Barber, **Demo 9: Wait-For-Graph Deadlock Detector & Victim Rollback**, **Demo 10: TLPI & PostgreSQL Pitfalls (Init Race, 6–7× Cache-Line False Sharing, `EINTR`, Binary Over-Post)**, and 4-Workload Benchmark + `getrusage` Profiler. |
-| **Flagship Production App** | `bin/sem_jobd` + `bin/sem_jobctl` | **Self-Healing Multi-Process Job Queue Cluster** combining `ipc_ringbuf_t`, `ipc_rwlock_t`, `ipc_trace_t`, and **System V `SEM_UNDO` Worker Leases**: automatically recovers interrupted jobs and respawns workers if any worker is killed with `SIGKILL (-9)`. |
-| **Pure-C Web Visualizer & OS Tools** | `bin/sem_webd`, `sem_pool`, `sem_inspect`, `sem_ipc_studio` | Embedded zero-dependency **Pure-C HTTP/1.1 Server** serving an offline-ready minimalist Light/Dark + VI/EN dashboard (`web/index.html`, `web/logo.svg`) with Interactive Visual Lab (64-Bit Futex, Dining Philosophers, Wait-For-Graph), Job Cluster control + `SIGKILL` buttons, Live Demo console, Kernel IPC Inspector, and HiDPI Scaling Charts. |
-| **QA, Profiling & Docs** | `tests/test_suite.c`, `scripts/`, `docs/` | **20 automated tests** (400k-op stress, batch `post_n`, TLPI `sem_otime`, WFG Deadlock Detector, False Sharing, self-healing chaos test, live HTTP API test, zero-leak audit), `make asan`, `make syscall-audit` (`strace`), 4 high-DPI matplotlib PNG charts, and complete 4-member Vietnamese report & defense docs. |
+```text
+sem_ipc_project/
+├── Makefile                    # Chuẩn POSIX: chạy đồng nhất trên NetBSD bmake & Linux gmake
+├── include/
+│   ├── common.h                # Thời gian (CLOCK_MONOTONIC), sleep chống EINTR, tạo khóa ftok
+│   ├── sysv_sem.h              # System V Semaphore (semget/semop/semctl, atomic batch, Wait-For-Zero, SEM_UNDO)
+│   ├── posix_sem.h             # POSIX Named (sem_open) & POSIX Unnamed (sem_init pshared=1 + mmap)
+│   └── ipc_sem.h               # Giao diện thống nhất ipc_sem_t cho 3 backend + tiện ích Shared Memory ipc_shm_t
+├── src/
+│   ├── core/                   # 4 file lõi (~920 dòng) đóng gói thành build/libsemipc.a
+│   │   ├── common.c
+│   │   ├── sysv_sem.c
+│   │   ├── posix_sem.c
+│   │   └── ipc_sem.c
+│   └── demos/                  # 6 bài demo kinh điển + 1 benchmark (~1.870 dòng)
+│       ├── demo_race.c         # Demo 1: Race Condition (không khóa) vs. Mutual Exclusion (3 backend)
+│       ├── demo_prodcons.c     # Demo 2: Producer–Consumer (empty, full, mutex + Poison Pill + Sum/XOR)
+│       ├── demo_rw.c           # Demo 3: Readers–Writers (Reader-Preference vs. Fair Turnstile)
+│       ├── demo_sysv_atomic.c  # Demo 4: Dining Philosophers (Atomic nsops=2 vs. Deadlock) & Wait-For-Zero
+│       ├── demo_barber.c       # Demo 5: Sleeping Barber (customers, barbers, mutex + ghế chờ hữu hạn)
+│       ├── demo_crash_undo.c   # Demo 6: Cứu hộ SIGKILL (-9) — POSIX kẹt vĩnh viễn vs. System V SEM_UNDO
+│       └── demo_bench.c        # Demo 7: Benchmark so sánh 3 backend (Fast-Path, Ping-Pong, 2→12 Procs, getrusage)
+├── tests/test_suite.c          # 10 bài kiểm thử tự động cho cả 3 backend & 6 bài demo
+├── scripts/plot_benchmarks.py  # Vẽ 3 biểu đồ so sánh hiệu năng từ CSV thực đo
+├── benchmarks/                 # Dữ liệu CSV & 3 biểu đồ PNG thực đo trên NetBSD 11.0-amd64
+├── docs/                       # Hướng dẫn NetBSD, Kiến trúc & Bộ câu hỏi Q&A bảo vệ
+└── slides/                     # 14 slide báo cáo chuẩn khung VKU (HTML, PDF, PPTX)
+```
 
 ---
 
-## 2. Quick Start
+## 2. Hướng dẫn Biên dịch & Chạy Trực tiếp trên NetBSD 11.0 (và Linux)
 
-```bash
-git clone https://github.com/baonhq1406/SemIPC.git
-cd SemIPC
+```sh
+# 1. Biên dịch thư viện lõi, 7 chương trình demo và bộ kiểm thử (0 cảnh báo)
+make clean && make all
 
-# Build library, 10 demos, Job Cluster apps, Pure-C Web Server, OS tools & test suite
-make all
-
-# Option A (Best for Live Classroom Projector): Launch Pure-C Web Visualizer
-make web                 # Open http://127.0.0.1:8787 (override: make web PORT=9000)
-
-# Option B: Launch Interactive Terminal TUI Studio
-make run
-
-# Run full 20-test automated verification, stress & self-healing suite
+# 2. Chạy toàn bộ 10 bài kiểm thử tự động & xác nhận không rò rỉ bảng SysV
 make test
+ipcs -s
 
-# Run AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer audit
-make asan
+# 3. Chạy từng bài Demo trực quan trên Terminal
+make demo-race       # Demo 1: Mất 83.3% cập nhật khi không khóa vs. 0% khi có Semaphore
+make demo-prodcons   # Demo 2: Producer-Consumer + Poison Pill + kiểm tra Sum/XOR
+make demo-rw         # Demo 3: So sánh Reader-Preference vs. Fair Turnstile
+make demo-dining     # Demo 4: Dining Philosophers (Atomic nsops=2 vs. Deadlock) & Wait-For-Zero
+make demo-barber     # Demo 5: Sleeping Barber đa tiến trình
+make demo-crash      # Demo 6: Bắn SIGKILL (-9) chứng minh System V SEM_UNDO tự hồi khóa
 
-# Run full benchmark suite & generate all 4 high-DPI PNG charts in benchmarks/
-make charts
+# 4. Chạy Benchmark so sánh 3 cơ chế Semaphore & vẽ biểu đồ PNG
+make bench
+make charts          # (Chạy trên máy có python3 + matplotlib)
+```
 
-# Prove 40,000 SysV semop syscalls vs 0 futex syscalls using Linux strace
-make syscall-audit
+Mọi bài demo hỗ trợ đổi backend linh hoạt qua cờ `--backend sysv | posix-named | posix-unnamed`, ví dụ:
+```sh
+./bin/demo_prodcons --backend sysv --verbose --items 6
+./bin/demo_rw --backend posix-unnamed --mode both
+./bin/demo_sysv_atomic --mode barrier
 ```
 
 ---
 
-## 3. Standalone Multi-Terminal Demos (Unrelated Processes — No `fork()`)
+## 3. Kết quả Thực nghiệm trên NetBSD 11.0-amd64 (`GENERIC`, `gcc 12.5.0`)
 
-### A. Self-Healing IPC Job Cluster (`sem_jobd` + `sem_jobctl`)
-```bash
-# Terminal 1: Start 4-worker cluster with live TUI
-./bin/sem_jobd --name prod --workers 4 --backend futex
+Đo trực tiếp bằng `make bench` (`./bin/demo_bench --fast`) trên máy ảo VirtualBox NetBSD 11.0 (1 vCPU):
 
-# Terminal 2: Submit mixed compute jobs & trigger live SIGKILL self-healing!
-./bin/sem_jobctl burst --name prod --count 12 --type mixed
-./bin/sem_jobctl submit --name prod --type crash
-./bin/sem_jobctl kill-worker --name prod --slot 0
-./bin/sem_jobctl status --name prod
-./bin/sem_jobctl shutdown --name prod
-```
+| Backend | Fast-Path (ns/op) | Thông lượng | So với SysV | Kernel CPU (`getrusage`) | Ping-Pong | 4P Contended | 12P Contended | RingBuf 2P/2C |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **System V (`semget/semop`)** | 468.7 ns | 2.13 M/s | 1.00× | 14.1 ms | 10.10 µs | 2,210 K/s | 2,193 K/s | 76.7 K/s |
+| **POSIX Named (`sem_open`)** | 170.5 ns | 5.86 M/s | **2.75×** | 5.1 ms | **9.22 µs** | **5,741 K/s** | 5,785 K/s | 84.4 K/s |
+| **POSIX Unnamed (`sem_init(1)`)** | **164.5 ns** | **6.08 M/s** | **2.85×** | **4.9 ms** | 9.33 µs | 5,713 K/s | **6,170 K/s** | **84.5 K/s** |
 
-### B. Unrelated-Process Resource Pool & Kernel Inspector (`sem_pool` + `sem_inspect`)
-```bash
-# Terminal 1
-./bin/sem_pool init --pool dbpool --slots 2 --backend posix-named
-./bin/sem_pool monitor --pool dbpool
-
-# Terminals 2–4
-./bin/sem_pool worker --pool dbpool --id Worker-1 --hold 8000
-./bin/sem_pool worker --pool dbpool --id Worker-2 --hold 8000
-./bin/sem_pool worker --pool dbpool --id Worker-3 --try
-./bin/sem_pool worker --pool dbpool --id Worker-4 --timeout 2000
-
-# Any Terminal: inspect live Linux kernel SysV tables & /dev/shm
-./bin/sem_inspect
-
-# Cleanup
-./bin/sem_pool destroy --pool dbpool --backend posix-named
-```
+- **Nhận xét chính trên NetBSD 11.0:**
+  1. **POSIX Named & POSIX Unnamed nhanh hơn System V ~2.7–2.85×** (cả trên Fast-Path lẫn tranh chấp 2–12 tiến trình) vì nhân `_ksem` của NetBSD nhẹ hơn `semop()` (vốn phải kiểm tra mảng `sembuf`, quyền SysV và bảng `SEM_UNDO`).
+  2. **System V giữ 3 tính năng độc quyền** mà POSIX không có: thao tác gộp nguyên tử `semop(nsops > 1)` (phá Deadlock Dining Philosophers), `Wait-For-Zero` (`sem_op == 0`), và tự động hoàn tác khóa sau `SIGKILL` (`SEM_UNDO` qua hàm nhân `semexit()`).
 
 ---
 
-## 4. Measured Performance & Profiling Results (Linux 7.0 x86_64)
+## 4. Tài liệu & Slide Báo cáo
 
-| Backend | Uncontended (ns/op) | Throughput | User / Sys CPU | Ping-Pong | 4P Contended | 12P Contended | RingBuf 2P/2C |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **System V (`semop`)** | 283.7 ns | 3.52 M/s (1.0×) | 7.9 / **34.7 ms** | 3.72 µs | 352.5 K/s | 394.4 K/s | 162.0 K/s |
-| **POSIX Named (`sem_open`)** | 16.1 ns | 62.30 M/s (**17.7×**) | 2.1 / **0.3 ms** | 4.09 µs | 6,313.7 K/s | 4,075.7 K/s | 1,578.9 K/s |
-| **POSIX Unnamed (`sem_init`)** | 15.9 ns | 62.84 M/s (**17.8×**) | 2.3 / **0.1 ms** | 4.57 µs | 6,635.2 K/s | 4,003.0 K/s | 1,666.3 K/s |
-| **Custom Futex (Adaptive Spin)** | 26.9 ns* | 37.19 M/s (**10.6×**) | 4.0 / **0.0 ms** | **0.28 µs** | 4,752.8 K/s | 3,186.3 K/s | **1,806.1 K/s** |
-
-*\*Custom Futex captures live `fast`/`spin`/`slow`/`posts` telemetry on an isolated 2nd 64B cache line, achieving **0.28 µs** cross-process Ping-Pong (**14× faster than glibc POSIX**) and **#1 fastest Ring-Buffer IPC (`1,806 K msg/s`)**.*
-
-- **`strace` Syscall Proof (20,000 wait+post pairs):** System V triggers **40,000 kernel `semop/semtimedop` syscalls**; POSIX Named and Custom Futex trigger **0 kernel syscalls**.
-- **Generated Report Charts (`benchmarks/`):**
-  - `ipc_semaphore_benchmark.png` — 3-panel Fast-Path, Ping-Pong & Contended comparison
-  - `ipc_semaphore_speedup.png` — Speedup factor relative to System V
-  - `ipc_semaphore_user_vs_kernel.png` — `getrusage` User vs. Kernel CPU split & Ring-Buffer IPC throughput
-  - `ipc_semaphore_scaling.png` — Multi-process contention scaling (2 → 4 → 8 → 12 processes)
-
----
-
-## 5. Documentation Index
-
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Layered architecture, 64-bit futex state machine, and self-healing sequence diagrams (Mermaid)
-- [`docs/TEAM_WORK_SPLIT_4_MEMBERS.md`](docs/TEAM_WORK_SPLIT_4_MEMBERS.md) — Complete 4-member ownership matrix, 15-minute 4-speaker live presentation script, and Q&A split
-- [`docs/REPORT_GUIDE_VN.md`](docs/REPORT_GUIDE_VN.md) — Detailed Vietnamese 30+ page Word report structure, slide deck outline, and kernel Q&A cheat-sheet
+- [`docs/NETBSD_GUIDE.md`](docs/NETBSD_GUIDE.md) — Hướng dẫn biên dịch, chạy demo và quản lý IPC (`ipcs -s`, `ipcrm`, `/var/shm`, `SEMMNI`) trên NetBSD 10/11
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Kiến trúc 3 tầng & giải thích ngắn gọn từng file mã nguồn
+- [`docs/DEFENSE_QA_GUIDE.md`](docs/DEFENSE_QA_GUIDE.md) — Tài liệu ôn bảo vệ & bộ câu hỏi phản biện chi tiết cho nhóm 4 người
+- [`slides/index.html`](slides/index.html) / [`slides/SemIPC_Presentation_VKU.pdf`](slides/SemIPC_Presentation_VKU.pdf) / [`slides/SemIPC_Presentation_VKU.pptx`](slides/SemIPC_Presentation_VKU.pptx) — 14 slide báo cáo chuẩn khung VKU

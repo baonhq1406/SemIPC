@@ -5,9 +5,6 @@ build/
 *.a
 *.out
 
-# Runtime Perfetto / Chrome trace exports (keep directory)
-traces/*.json
-
 # Python & OS junk
 __pycache__/
 *.pyc

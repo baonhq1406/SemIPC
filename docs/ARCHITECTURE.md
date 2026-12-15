@@ -1,115 +1,54 @@
-# System Architecture — Semaphores in IPC (v2.0 Capstone)
+# Kiến trúc Hệ thống SemIPC (NetBSD 11.0 / Linux · C11)
 
-## 1. Layered System Architecture
-
-```mermaid
-flowchart TD
-    subgraph UI["Presentation & Control Layer (Member 3)"]
-        WEB["sem_webd (Pure-C HTTP/1.1 Server)<br/>+ web/index.html Offline Dashboard"]
-        STUDIO["sem_ipc_studio (Interactive TUI Menu)"]
-        INSPECT["sem_inspect (Kernel SEM_INFO + /dev/shm)"]
-    end
-
-    subgraph APPS["Real-World Applications & Classic Demos (Member 2 & 4)"]
-        JOBD["sem_jobd + sem_jobctl<br/>Self-Healing Multi-Process Job Cluster"]
-        POOL["sem_pool<br/>Unrelated-Process Resource Pool"]
-        DEMOS["8 Classic & Kernel Demos<br/>Race, ProdCons, RW, SysV Atomic, SEM_UNDO, Barber, Bench"]
-        TESTS["16-Test Verification, Stress & ASan Suite"]
-    end
-
-    subgraph PRIM["Reusable High-Level IPC Primitives & Observability (Member 1)"]
-        BAR["ipc_barrier_t<br/>2-Phase Turnstile Barrier"]
-        RWL["ipc_rwlock_t<br/>Fair Starvation-Free RWLock"]
-        RB["ipc_ringbuf_t<br/>Bounded SHM Message Channel"]
-        TR["ipc_trace_t<br/>Lock-Free Nanosecond Event Tracer"]
-    end
-
-    subgraph CORE["Polymorphic IPC Semaphore Engine — libsemipc.a (Member 1)"]
-        POLY["ipc_sem_t Unified Abstraction + ipc_shm_t"]
-        SYSV["System V Backend<br/>semget / semop / semtimedop / semctl / SEM_UNDO"]
-        PN["POSIX Named Backend<br/>sem_open / /dev/shm/sem.*"]
-        PU["POSIX Unnamed Backend<br/>sem_init(pshared=1) + mmap"]
-        FTX["Custom Futex Backend<br/>64-bit Atomic CAS + SYS_futex"]
-    end
-
-    WEB --> JOBD
-    WEB --> DEMOS
-    WEB --> INSPECT
-    STUDIO --> DEMOS
-    STUDIO --> JOBD
-    STUDIO --> POOL
-    JOBD --> RB
-    JOBD --> RWL
-    JOBD --> TR
-    JOBD --> SYSV
-    DEMOS --> POLY
-    DEMOS --> TR
-    TESTS --> PRIM
-    TESTS --> POLY
-    BAR --> POLY
-    RWL --> POLY
-    RB --> POLY
-    POLY --> SYSV
-    POLY --> PN
-    POLY --> PU
-    POLY --> FTX
-```
-
----
-
-## 2. Custom Futex IPC Semaphore: 64-Bit Atomic State Machine (`src/core/futex_sem.c`)
-
-Packing `nwaiters` (upper 32 bits) and `value` (lower 32 bits) into a **single 64-bit cache-line-aligned atomic word** guarantees a single total modification order, eliminating lost-wakeup races without a mutex:
-
-```text
- 63                              32 31                               0
-┌──────────────────────────────────┬──────────────────────────────────┐
-│      nwaiters (uint32_t)         │        value (uint32_t)          │
-│   Processes sleeping in kernel   │   Available tokens (futex word)  │
-└──────────────────────────────────┴──────────────────────────────────┘
-                                    ▲
-                                    └─ Passed to syscall(SYS_futex, &val_word, FUTEX_WAIT, 0, ...)
-                                       (Non-private FUTEX_WAIT hashes by shared physical page!)
-```
-
-### Acquire (`futex_sem_wait`) vs. Release (`futex_sem_post`) Flow
+Dự án được tổ chức theo **kiến trúc 3 tầng tinh gọn (~3.300 dòng C11)** để mọi thành viên đều có thể đọc hiểu và giải thích rõ từng tập tin khi bảo vệ:
 
 ```mermaid
-flowchart LR
-    W1["wait(): Load 64-bit state"] --> W2{"value > 0?"}
-    W2 -- "Yes (Fast Path)" --> W3["CAS: state -> state - 1<br/>(0 kernel syscalls!)"]
-    W3 --> DONE["Acquired"]
-    W2 -- "No (Slow Path)" --> W4["CAS: waiters += 1<br/>(only if value == 0)"]
-    W4 --> W5["SYS_futex(FUTEX_WAIT, expected=0)<br/>Kernel parks process"]
-    W5 --> W6{"Woken & value > 0?"}
-    W6 -- "Yes" --> W7["CAS: value -= 1 AND waiters -= 1<br/>in 1 atomic instruction"]
-    W7 --> DONE
-    W6 -- "No (spurious / stolen)" --> W5
+flowchart TB
+    subgraph L3["Tầng 3: Đo đạc & Kiểm thử Tự động"]
+        BENCH["demo_bench.c<br/>Fast-Path · Ping-Pong · 2→12 Procs · getrusage"]
+        TEST["tests/test_suite.c<br/>10 Core Automated Tests"]
+    end
+
+    subgraph L2["Tầng 2: 6 Bài toán Đồng bộ Kinh điển (src/demos/)"]
+        D1["demo_race.c<br/>Race Condition vs Mutex"]
+        D2["demo_prodcons.c<br/>3-Sem RingBuf + Poison Pill"]
+        D3["demo_rw.c<br/>Reader-Pref vs Fair Turnstile"]
+        D4["demo_sysv_atomic.c<br/>Dining nsops=2 & Wait-For-Zero"]
+        D5["demo_barber.c<br/>Sleeping Barber"]
+        D6["demo_crash_undo.c<br/>SIGKILL & SEM_UNDO"]
+    end
+
+    subgraph L1["Tầng 1: Thư viện Lõi build/libsemipc.a (src/core/)"]
+        UNI["ipc_sem.c<br/>Giao diện đa hình ipc_sem_t + ipc_shm_t"]
+        SYSV["sysv_sem.c<br/>System V (semget/semop/semctl)"]
+        POSIX["posix_sem.c<br/>POSIX Named & Unnamed (sem_open/sem_init)"]
+        COM["common.c<br/>CLOCK_MONOTONIC · nanosleep · ftok"]
+    end
+
+    L3 --> UNI
+    L2 --> UNI
+    D4 --> SYSV
+    D6 --> SYSV
+    D6 --> POSIX
+    UNI --> SYSV
+    UNI --> POSIX
+    SYSV --> COM
+    POSIX --> COM
 ```
 
----
+## Bản đồ Từng File Mã Nguồn
 
-## 3. Self-Healing IPC Job Cluster (`sem_jobd` + `sem_jobctl`)
-
-Demonstrates how **all IPC primitives cooperate in production Linux systems**:
-
-```mermaid
-sequenceDiagram
-    participant Client as sem_jobctl (Unrelated Process)
-    participant Queue as ipc_ringbuf_t (3 Semaphores)
-    participant Worker as Worker-i Process
-    participant Kernel as Linux Kernel (SysV SEM_UNDO)
-    participant Master as sem_jobd Supervisor
-
-    Client->>Queue: ipc_ringbuf_push(job, attempt=1)
-    Worker->>Queue: ipc_ringbuf_pop(&job)
-    Worker->>Kernel: semop(lease[i], -1, SEM_UNDO) [val: 1 -> 0]
-    Note over Worker: Crash / SIGKILL (-9) mid-job!
-    Worker--xKernel: Process killed immediately
-    Kernel->>Kernel: exit_sem() applies semadj=+1 [lease[i]: 0 -> 1]
-    Master->>Master: waitpid(WNOHANG) detects WIFSIGNALED
-    Master->>Kernel: semctl(GETVAL) confirms lease[i] == 1
-    Master->>Queue: Re-enqueue job (attempt=2)
-    Master->>Worker: fork() replacement Worker-i
-    Worker->>Queue: Pops job (attempt=2) & completes cleanly!
-```
+| File | Số dòng | Nhiệm vụ chính |
+| :--- | ---: | :--- |
+| `include/common.h`, `src/core/common.c` | ~143 | Đo thời gian nano/mili giây (`CLOCK_MONOTONIC`), hàm ngủ chống `EINTR`, tạo khóa `ftok()` và `xorshift32`. |
+| `include/sysv_sem.h`, `src/core/sysv_sem.c` | ~330 | Tạo/mở/xóa mảng System V Semaphore, `wait`/`post`/`trywait`/`timedwait` (hỗ trợ `SEM_UNDO`), thao tác gộp nguyên tử `nsops > 1`, và `Wait-For-Zero` (`sem_op == 0`). |
+| `include/posix_sem.h`, `src/core/posix_sem.c` | ~281 | Hiện thực POSIX Named (`sem_open`/`sem_unlink`) và POSIX Unnamed (`shm_open` + `mmap` + `sem_init(pshared=1)`). |
+| `include/ipc_sem.h`, `src/core/ipc_sem.c` | ~366 | Bọc 3 backend sau kiểu thống nhất `ipc_sem_t` và cung cấp vùng nhớ chia sẻ `ipc_shm_t`. |
+| `src/demos/demo_race.c` | ~230 | Minh họa mất cập nhật (83.3% trên NetBSD) khi thiếu khóa vs. toàn vẹn 100% (`MaxCS=1`) trên cả 3 backend. |
+| `src/demos/demo_prodcons.c` | ~299 | Vòng đệm hữu hạn 3 semaphore (`empty`, `full`, `mutex`), kết thúc sạch bằng Poison Pill (`-1`), kiểm tra Sum & XOR. |
+| `src/demos/demo_rw.c` | ~302 | So sánh Reader-Preference (2 sem) và Fair Turnstile (3 sem), kiểm tra checksum chống Torn Read. |
+| `src/demos/demo_sysv_atomic.c` | ~235 | Dining Philosophers nguyên tử `semop(ops, 2)` vs. Deadlock tuần tự, và rào chắn `Wait-For-Zero` (`sem_op == 0`). |
+| `src/demos/demo_barber.c` | ~223 | Sleeping Barber 3 semaphore (`customers`, `barbers`, `mutex`) với phòng chờ hữu hạn `K` ghế. |
+| `src/demos/demo_crash_undo.c` | ~188 | Bắn `SIGKILL (-9)` vào tiến trình giữ khóa để đối chiếu POSIX (treo) vs. System V `SEM_UNDO` (tự hồi khóa). |
+| `src/demos/demo_bench.c` | ~390 | Benchmark 3 backend trên 4 workload (`Fast-Path`, `Ping-Pong`, `2→12 Procs`, `RingBuf`) + `getrusage`, xuất CSV. |
+| `tests/test_suite.c` | ~307 | 10 bài kiểm thử tự động xác nhận đúng mọi tính năng và cả 6 demo. |

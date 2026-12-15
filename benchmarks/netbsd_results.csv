@@ -1,0 +1,4 @@
+backend,backend_label,uncontended_ns_per_op,uncontended_mops,user_ms,sys_ms,pingpong_us_per_rt,pingpong_vcsw,contended_kops,contended_ms,ringbuf_kmsg
+sysv,"System V Semaphore (semget/semop)",468.69,2.1336,0.000,14.070,10.095,2500,2209.85,7.24,76.74
+posix-named,"POSIX Named Semaphore (sem_open)",170.53,5.8639,0.000,5.125,9.218,2500,5741.05,2.79,84.40
+posix-unnamed,"POSIX Unnamed Shared (sem_init pshared=1)",164.46,6.0804,0.000,4.943,9.332,2500,5712.99,2.80,84.45
